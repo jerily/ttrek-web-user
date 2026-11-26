@@ -1,0 +1,17 @@
+<p class="account-identity">Signed in as <strong>{{ widget_data.email }}</strong></p>
+{% if widget_data.email_verified %}<p class="account-verified">Email verified</p>{% else %}<p>Your email is not verified yet.</p>{% if widget_data.verification_emails_enabled %}<form method="post" action="{{ widget_data.prefix }}/resend-verification{{ widget_data.return_query }}"><input type="hidden" name="csrf" value="{{ widget_data.csrf }}"><button class="account-button account-button-secondary" type="submit">Verify email</button></form>{% endif %}{% endif %}
+<p><a href="{{ widget_data.prefix }}/change-password">{% if widget_data.password_enabled %}Change password{% else %}Set a password{% endif %}</a></p>
+{% if widget_data.google_enabled %}
+{% if widget_data.google_linked %}
+<p>Google account linked.</p>
+<form method="post" action="{{ widget_data.prefix }}/google/start"><input type="hidden" name="csrf" value="{{ widget_data.csrf }}"><input type="hidden" name="intent" value="reauth"><button class="account-button" type="submit">Confirm Google account</button></form>
+{% if widget_data.password_enabled %}<form method="post" action="{{ widget_data.prefix }}/google/unlink"><input type="hidden" name="csrf" value="{{ widget_data.csrf }}"><label>Current password <input name="password" type="password" autocomplete="current-password" required></label><button class="account-button account-button-secondary" type="submit">Unlink Google</button></form>{% endif %}
+{% else %}
+<p><a href="{{ widget_data.prefix }}/google/link">Link Google account</a></p>
+{% endif %}
+{% endif %}
+{% if widget_data.can_manage_users %}<p><a href="{{ widget_data.prefix }}/admin/users">Manage users</a></p>{% endif %}
+{% if widget_data.collect_profile %}<p>{{ widget_data.display_name }}{% if widget_data.username %} · @{{ widget_data.username }}{% endif %} · <a href="{{ widget_data.prefix }}/profile">Edit profile</a></p>{% endif %}
+{% if widget_data.mfa_enabled %}<p>Authenticator enabled.</p><a href="{{ widget_data.prefix }}/two-factor/disable">Disable authenticator</a>{% elif widget_data.email_verified %}<p>Add an authenticator app to protect your account.</p><a href="{{ widget_data.prefix }}/two-factor/setup">Set up authenticator</a>{% endif %}
+<form method="post" action="{{ widget_data.prefix }}/logout"><input type="hidden" name="csrf" value="{{ widget_data.csrf }}"><button class="account-button account-button-secondary" type="submit">Sign out</button></form>
+<p><a class="account-danger" href="{{ widget_data.prefix }}/close-account">Close account</a></p>

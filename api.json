@@ -9,6 +9,21 @@
     "prefix": {"option": "-config", "key": "prefix", "default": "/user", "allowRoot": false},
     "docs": "MOUNTING.md"
   },
+  "widgets": {
+    "namespace": "user",
+    "elements": {
+      "account_actions": {
+        "template": "account-actions.html.jinja",
+        "access": {"signedIn": true},
+        "prepare": ["::ttrek::web::user::account_actions", {"bind": "config"}]
+      },
+      "profile_card": {
+        "template": "profile-card.html.jinja",
+        "properties": {"user_id": {"type": "string"}},
+        "prepare": ["::ttrek::web::user::profile_card", {"bind": "config"}]
+      }
+    }
+  },
   "callbacks": {
     "settings.template_renderer": {
       "arguments": ["name", "json"], "returns": "Rendered HTML",

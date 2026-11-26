@@ -132,8 +132,7 @@ proc ::ttrek::web::user::render {config view token {extra {}}} {
     if {$view eq "email-login/verify"} {dict set fields title {Check your email}}
     if {$view eq "google/link"} {dict set fields title {Link Google account}}
     if {[dict exists $extra username_conflict]} {set usernameConflict [dict get $extra username_conflict]}
-    set verified 0
-    set enabled 0
+    set public {}
     if {$user ne {}} {
         set public [public_user $store $user]
         foreach key {email first_name last_name display_name username} {dict set fields $key [dict get $public $key]}
@@ -143,8 +142,6 @@ proc ::ttrek::web::user::render {config view token {extra {}}} {
                 if {[dict exists $extra $key]} {dict set fields $key [dict get $extra $key]}
             }
         }
-        set verified [dict get $public email_verified]
-        set enabled [dict get $public mfa_enabled]
     }
     if {$view in {account profile change-password close-account two-factor/setup two-factor/disable google/link}} {require_user $store $row}
     if {$view eq "two-factor/setup" && [dict get $row pending_secret] ne {}} {
@@ -162,18 +159,20 @@ proc ::ttrek::web::user::render {config view token {extra {}}} {
             dict set fields debug_code [totp_code $store [unseal $store [dict get $pending mfa_secret] [list mfa [dict get $pending id]]]]
         }
     }
-    if {$view eq "two-factor/disable" && $user ne {} && $enabled && [property $store show_verification_codes]} {
+    if {$view eq "two-factor/disable" && [dict getdef $public mfa_enabled 0] && [property $store show_verification_codes]} {
         dict set fields debug_code [totp_code $store [unseal $store [dict get $user mfa_secret] [list mfa [dict get $user id]]]]
     }
     if {![property $store show_verification_codes]} {dict set fields debug_code {}}
     dict set fields password_min_length [property $store password_min_length]
     dict set fields captcha_length [property $store captcha_length]
     dict set fields totp_digits [property $store totp_digits]
-    set context [dict merge [dict get $config -config properties] [text_fields $fields]]
+    set grants [permissions $store [dict getdef $user id {}]]
+    set actions [account_action_fields $config $user $public $grants [dict get $fields csrf] [dict get $fields return_query]]
+    set context [dict merge [dict get $config -config properties] $actions [text_fields $fields]]
+    if {$view eq "account"} {dict set context widget_data [list M $actions]}
     foreach key {collect_names collect_display_name collect_username} {
         dict set context $key [list BOOL [property $store $key]]
     }
-    dict set context collect_profile [list BOOL [expr {[property $store collect_names] || [property $store collect_display_name] || [property $store collect_username]}]]
     dict set context captcha_letters [list BOOL [property $store captcha_letters]]
     set useFormDetails [honeypot_required $store $view]
     dict set context use_form_details [list BOOL $useFormDetails]
@@ -184,18 +183,10 @@ proc ::ttrek::web::user::render {config view token {extra {}}} {
     dict set context username_conflict [list BOOL $usernameConflict]
     dict set context reload_form [list BOOL [expr {[dict exists $extra reload_form] && [dict get $extra reload_form]}]]
     dict set context stay_signed_in [list BOOL [expr {[dict exists $extra stay_signed_in] && [dict get $extra stay_signed_in] eq "1"}]]
-    dict set context email_verified [list BOOL $verified]
-    dict set context verification_emails_enabled [list BOOL [property $store verification_emails_enabled]]
-    dict set context mfa_enabled [list BOOL $enabled]
     dict set context signed_in [list BOOL [expr {$user ne {}}]]
-    set grants [permissions $store [dict getdef $user id {}]]
     dict set context permissions [list L [lmap grant $grants {list S $grant}]]
-    dict set context can_manage_users [list BOOL [expr {"users.manage" in $grants}]]
     dict set context admin_view {BOOL 0}
-    dict set context google_enabled [list BOOL [dict get $config -config google_enabled]]
     dict set context email_login_enabled [list BOOL [dict get $config -config email_login_enabled]]
-    dict set context password_enabled [list BOOL [expr {$user eq {} || [has_password $user]}]]
-    dict set context google_linked [list BOOL [expr {$user ne {} && [google_linked $store [dict get $user id]]}]]
 
     set result [response 200 [render_template $config form.html.jinja \
         [::tjson::typed_to_json [list M $context]]]]

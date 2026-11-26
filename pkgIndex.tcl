@@ -4,17 +4,17 @@
 #
 
 # Register the package and load its dependencies.
-package ifneeded ttrek-web-user 1.1.4 [list source [file join $dir library ttrek-web-user.tcl]]
+package ifneeded ttrek-web-user 1.2.0 [list source [file join $dir library ttrek-web-user.tcl]]
 
 
 package ifneeded ttrek-web-user::config 1.0 [list source [file join $dir library config.tcl]]
 package ifneeded ttrek-web-user::request 1.0 [list source [file join $dir library request.tcl]]
 
 # Locate the manifest without loading application services.
-package ifneeded ttrek-web-user::manifest 1.1.4 [list apply {{dir} {
-    package require ttrek-web-core
+package ifneeded ttrek-web-user::manifest 1.2.0 [list apply {{dir} {
+    package require ttrek-web-core 0.1.2
     ::ttrek::web::core::register ttrek-web-user $dir
-    package provide ttrek-web-user::manifest 1.1.4
+    package provide ttrek-web-user::manifest 1.2.0
 }} $dir]
 
 package ifneeded ttrek-web-user::handler 1.1 [list source [file join $dir library handler.tcl]]
