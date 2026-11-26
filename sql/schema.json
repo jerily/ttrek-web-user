@@ -1,0 +1,370 @@
+{
+  "version": 1,
+  "tables": [
+    {
+      "name": "web_user_users",
+      "columns": {
+        "tenant": {
+          "type": "text",
+          "not_null": true
+        },
+        "id": {
+          "type": "text",
+          "not_null": true
+        },
+        "email_key": {
+          "type": "text",
+          "not_null": true
+        },
+        "email": {
+          "type": "text",
+          "not_null": true
+        },
+        "password": {
+          "type": "text",
+          "not_null": true
+        },
+        "verified": {
+          "type": "integer",
+          "not_null": true
+        },
+        "mfa_secret": {
+          "type": "text",
+          "not_null": true
+        },
+        "last_step": {
+          "type": "bigint",
+          "not_null": true
+        },
+        "revision": {
+          "type": "integer",
+          "not_null": true
+        },
+        "created_at": {
+          "type": "bigint",
+          "not_null": true
+        },
+        "active": {
+          "type": "integer",
+          "not_null": true,
+          "default": 0
+        },
+        "username": {
+          "type": "text"
+        },
+        "last_login_at": {
+          "type": "bigint",
+          "not_null": true,
+          "default": 0
+        },
+        "last_seen_at": {
+          "type": "bigint",
+          "not_null": true,
+          "default": 0
+        },
+        "last_email_login_at": {
+          "type": "bigint",
+          "not_null": true,
+          "default": 0
+        }
+      },
+      "primary_key": [
+        "tenant",
+        "id"
+      ],
+      "unique": [
+        [
+          "tenant",
+          "email_key"
+        ]
+      ],
+      "indexes": [
+        {
+          "name": "web_user_username",
+          "columns": [
+            "tenant",
+            "username"
+          ],
+          "unique": true
+        },
+        {
+          "name": "web_user_registered",
+          "columns": [
+            "tenant",
+            "created_at",
+            "id"
+          ]
+        },
+        {
+          "name": "web_user_last_login",
+          "columns": [
+            "tenant",
+            "last_login_at",
+            "id"
+          ]
+        },
+        {
+          "name": "web_user_last_visit",
+          "columns": [
+            "tenant",
+            "last_seen_at",
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "web_user_profiles",
+      "columns": {
+        "tenant": {
+          "type": "text",
+          "not_null": true
+        },
+        "id": {
+          "type": "text",
+          "not_null": true
+        },
+        "first_name": {
+          "type": "text",
+          "not_null": true
+        },
+        "last_name": {
+          "type": "text",
+          "not_null": true
+        },
+        "display_name": {
+          "type": "text"
+        }
+      },
+      "primary_key": [
+        "tenant",
+        "id"
+      ]
+    },
+    {
+      "name": "web_user_limits",
+      "columns": {
+        "tenant": {
+          "type": "text",
+          "not_null": true
+        },
+        "id": {
+          "type": "text",
+          "not_null": true
+        },
+        "hits": {
+          "type": "integer",
+          "not_null": true
+        },
+        "expires": {
+          "type": "bigint",
+          "not_null": true
+        }
+      },
+      "primary_key": [
+        "tenant",
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "web_user_limits_expiry",
+          "columns": [
+            "tenant",
+            "expires"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "web_user_registrations",
+      "columns": {
+        "tenant": {
+          "type": "text",
+          "not_null": true
+        },
+        "id": {
+          "type": "text",
+          "not_null": true
+        },
+        "email_key": {
+          "type": "text",
+          "not_null": true
+        },
+        "email": {
+          "type": "text",
+          "not_null": true
+        },
+        "password": {
+          "type": "text",
+          "not_null": true
+        },
+        "first_name": {
+          "type": "text",
+          "not_null": true
+        },
+        "last_name": {
+          "type": "text",
+          "not_null": true
+        },
+        "created_at": {
+          "type": "bigint",
+          "not_null": true
+        },
+        "expires": {
+          "type": "bigint",
+          "not_null": true
+        },
+        "display_name": {
+          "type": "text"
+        },
+        "username": {
+          "type": "text"
+        }
+      },
+      "primary_key": [
+        "tenant",
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "web_user_registrations_email",
+          "columns": [
+            "tenant",
+            "email_key",
+            "expires"
+          ]
+        },
+        {
+          "name": "web_user_registrations_expiry",
+          "columns": [
+            "tenant",
+            "expires"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "web_user_migrations",
+      "columns": {
+        "name": {
+          "type": "text",
+          "not_null": true
+        },
+        "applied_at": {
+          "type": "bigint",
+          "not_null": true
+        }
+      },
+      "primary_key": [
+        "name"
+      ]
+    },
+    {
+      "name": "web_user_groups",
+      "columns": {
+        "tenant": {
+          "type": "text",
+          "not_null": true
+        },
+        "group_name": {
+          "type": "text",
+          "not_null": true
+        }
+      },
+      "primary_key": [
+        "tenant",
+        "group_name"
+      ]
+    },
+    {
+      "name": "web_user_group_members",
+      "columns": {
+        "tenant": {
+          "type": "text",
+          "not_null": true
+        },
+        "group_name": {
+          "type": "text",
+          "not_null": true
+        },
+        "email_key": {
+          "type": "text",
+          "not_null": true
+        }
+      },
+      "primary_key": [
+        "tenant",
+        "group_name",
+        "email_key"
+      ],
+      "indexes": [
+        {
+          "name": "web_user_group_email",
+          "columns": [
+            "tenant",
+            "email_key",
+            "group_name"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "web_user_group_permissions",
+      "columns": {
+        "tenant": {
+          "type": "text",
+          "not_null": true
+        },
+        "group_name": {
+          "type": "text",
+          "not_null": true
+        },
+        "permission": {
+          "type": "text",
+          "not_null": true
+        }
+      },
+      "primary_key": [
+        "tenant",
+        "group_name",
+        "permission"
+      ]
+    },
+    {
+      "name": "web_user_identities",
+      "columns": {
+        "tenant": {
+          "type": "text",
+          "not_null": true
+        },
+        "id": {
+          "type": "text",
+          "not_null": true
+        },
+        "uid": {
+          "type": "text",
+          "not_null": true
+        },
+        "provider": {
+          "type": "text",
+          "not_null": true
+        },
+        "created_at": {
+          "type": "bigint",
+          "not_null": true
+        }
+      },
+      "primary_key": [
+        "tenant",
+        "id"
+      ],
+      "unique": [
+        [
+          "tenant",
+          "uid",
+          "provider"
+        ]
+      ]
+    }
+  ]
+}

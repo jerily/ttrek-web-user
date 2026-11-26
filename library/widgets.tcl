@@ -1,0 +1,14 @@
+#
+# Copyright Jerily LTD. All Rights Reserved.
+# SPDX-FileCopyrightText: 2026 Neofytos Dimitriou (neo@jerily.cy)
+#
+
+# Widget callback: properties request context -> trusted, escaped HTML fragment.
+# Bind the mount and widget name in the host; consumers do not load our templates.
+proc ::ttrek::web::user::widget {config name properties request context} {
+    if {$name ne "profile"} {error "unknown ttrek-web-user widget: $name"}
+    set properties [::ttrek::web::core::options {user_id {}} {*}$properties]
+    set profile [public_profile [dict get $config -store] [dict get $properties user_id]]
+    render_template $config profile.html.jinja \
+        [::tjson::typed_to_json [list M [text_fields $profile]]]
+}
