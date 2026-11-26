@@ -17,7 +17,7 @@ proc ::ttrek::web::user::sync_access {store groups permissions} {
         foreach name $names {lappend grants [dict create group_name $group permission $name]}
     }
     db_transaction [dict get $store -connection] {
-        foreach table {web_user_group_permissions web_user_group_members web_user_groups} {remove $store $table {}}
+        foreach table {web_user_member_assignments web_user_group_permissions web_user_group_members web_user_groups} {remove $store $table {}}
         foreach group [dict keys [dict get $config groups]] {insert $store web_user_groups [dict create group_name $group]}
         foreach membership $memberships {insert $store web_user_group_members $membership}
         foreach grant $grants {insert $store web_user_group_permissions $grant}
@@ -35,16 +35,21 @@ proc ::ttrek::web::user::groups {store uid} {
     foreach row [rows $store web_user_group_members [dict create email_key [dict get $user email_key]]] {
         lappend result [dict get $row group_name]
     }
+    foreach row [rows $store web_user_member_assignments [dict create uid $uid]] {
+        lappend result [dict get $row group_name]
+    }
     return [lsort -unique $result]
 }
 
 proc ::ttrek::web::user::permissions {store uid} {
     if {$uid eq {}} {return {}}
     set query [db_join [db_select [db_table web_user_users -as u] -expr {p.permission}] \
-        [db_table web_user_group_members -as m] -expr {u.tenant = m.tenant AND u.email_key = m.email_key}]
-    set query [db_join $query [db_table web_user_group_permissions -as p] \
-        -expr {m.tenant = p.tenant AND m.group_name = p.group_name}]
-    set query [db_where $query [db_and \
+        [db_table web_user_group_permissions -as p] -expr {u.tenant = p.tenant}]
+    set query [db_join $query [db_table web_user_group_members -as m] \
+        -expr {u.tenant = m.tenant AND u.email_key = m.email_key AND p.group_name = m.group_name} -type left]
+    set query [db_join $query [db_table web_user_member_assignments -as a] \
+        -expr {u.tenant = a.tenant AND u.id = a.uid AND p.group_name = a.group_name} -type left]
+    set query [db_where $query [db_and [db_expr {m.group_name IS NOT NULL OR a.group_name IS NOT NULL}] \
         [db_eq [db_col tenant -table u] [db_value [dict get $store -tenant] -type text]] \
         [db_eq [db_col id -table u] [db_value $uid -type text]] \
         [db_eq [db_col active -table u] [db_value 1 -type integer]] \

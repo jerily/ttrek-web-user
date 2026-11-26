@@ -260,6 +260,28 @@
       ]
     },
     {
+      "name": "web_user_member_assignments",
+      "columns": {
+        "tenant": {
+          "type": "text",
+          "not_null": true
+        },
+        "uid": {
+          "type": "text",
+          "not_null": true
+        },
+        "group_name": {
+          "type": "text",
+          "not_null": true
+        }
+      },
+      "primary_key": [
+        "tenant",
+        "uid",
+        "group_name"
+      ]
+    },
+    {
       "name": "web_user_groups",
       "columns": {
         "tenant": {
