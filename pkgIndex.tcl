@@ -1,0 +1,18 @@
+#
+# Copyright Jerily LTD. All Rights Reserved.
+# SPDX-FileCopyrightText: 2026 Neofytos Dimitriou (neo@jerily.cy)
+#
+
+# Register the package and load its dependencies.
+package ifneeded ttrek-web-user 1.1.2 [list source [file join $dir library ttrek-web-user.tcl]]
+
+
+package ifneeded ttrek-web-user::config 1.0 [list source [file join $dir library config.tcl]]
+package ifneeded ttrek-web-user::request 1.0 [list source [file join $dir library request.tcl]]
+
+# Locate the manifest without loading application services.
+package ifneeded ttrek-web-user::manifest 1.1.2 [list apply {{dir} {
+    package require ttrek-web-core
+    ::ttrek::web::core::register ttrek-web-user $dir
+    package provide ttrek-web-user::manifest 1.1.2
+}} $dir]
