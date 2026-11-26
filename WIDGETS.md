@@ -1,10 +1,24 @@
 # Sharing widgets between packages
 
-A host connects a widget provider to a named slot in a consumer's `widgets`
-configuration dictionary. A widget is an HTML fragment, not a route or a page.
-There is no global registry or additional package to initialize.
+The account package exports two widgets in its installed `api.json` for pages
+using `ttrek-web-widgets`. Select `user/account_actions` for the signed-in
+member's account links and sign-out form. Select `user/profile_card` with a
+required `user_id` to display the member's public name and handle. Both use the
+account mount's tenant, prefix, and template overrides.
 
-## Callback contract
+```tcl
+set plan [widget collect user/account_actions [list user/profile_card [dict create user_id $authorId] author]]
+return [render dashboard.jinja {} -widgets $plan]
+```
+
+The account page and `user/account_actions` share `account-actions.html.jinja`.
+The registered profile uses `profile-card.html.jinja`. A page can include
+`widgets.jinja` and place the profile with `{{ widget("author") }}`.
+
+## Named callback slots
+
+Consumers with a named `widgets` configuration dictionary, including the forum's
+author slot, can bind the existing profile callback directly.
 
 ```tcl
 {*}$commandPrefix $properties $request $context
