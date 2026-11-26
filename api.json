@@ -3,6 +3,8 @@
   "package": "ttrek-web-user",
   "summary": "Mount account registration, sign-in, profiles, and user administration on a Tcl web router.",
   "mount": {
+    "safeInterpCommand": "accounts",
+    "safeInterpTarget": "::ttrek::web::user::safe_interp_accounts",
     "command": "::ttrek::web::user::mount",
     "prefix": {"option": "-config", "key": "prefix", "default": "/user", "allowRoot": false},
     "docs": "MOUNTING.md"
