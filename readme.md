@@ -321,3 +321,5 @@ or embed template strings in the configuration. The host owns rendering caches
 and must validate the complete package/layout composition during packaging/CI.
 The existing `master_template`, `templates`, and `prepare_templates` APIs remain
 available for compatibility and artifact validation.
+
+See the [safe interpreter accounts command reference](docs/ttrek-web-user.md) for generated app handlers.

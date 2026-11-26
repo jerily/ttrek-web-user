@@ -19,4 +19,4 @@ namespace eval ::ttrek::web::user {
     }
     unset name module
 }
-package provide ttrek-web-user 1.1.3
+package provide ttrek-web-user 1.1.4

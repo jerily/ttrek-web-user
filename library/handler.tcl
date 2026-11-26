@@ -1,7 +1,39 @@
 namespace eval ::ttrek::web::user {}
 
-proc ::ttrek::web::user::safe_interp_accounts {prefix enabled operation returnTo} {
-    if {$operation ne "google_login"} {return -code error -errorcode {TTREK DATA 400} "Unknown accounts operation."}
+proc ::ttrek::web::user::safe_interp_accounts {prefix context operation args} {
+    # Older hosts bind only the Google availability callback.
+    set enabled $context
+    set grants {}
+    set writer {}
+    if {[dict exists $context google_login]} {
+        set enabled [dict get $context google_login]
+        set grants [dict get $context permissions]
+        set writer [dict get $context membership]
+    }
+    switch -- $operation {
+        has_permission {
+            if {[llength $args] != 1 || ![regexp {^[a-z][a-z0-9_.:-]{0,127}$} [lindex $args 0]]} {
+                return -code error -errorcode {TTREK DATA 422} "Expected a permission name."
+            }
+            return [expr {[lindex $args 0] in $grants}]
+        }
+        add_group_member - remove_group_member {
+            if {$writer eq {} || "app.admin" ni $grants} {
+                return -code error -errorcode {TTREK DATA 403} "Group changes require an administrator's same-origin POST on the current app."
+            }
+            lassign $args group uid
+            if {[llength $args] != 2 || ![regexp {^[a-z][a-z0-9_-]{0,63}$} $group] || $uid eq {}} {
+                return -code error -errorcode {TTREK DATA 422} "Expected a group name and a user ID."
+            }
+            if {$group eq "admin"} {return -code error -errorcode {TTREK DATA 403} "The admin group is configured in etc/config.ini."}
+            return [{*}$writer $operation $group $uid]
+        }
+        google_login {
+            if {[llength $args] != 1} {return -code error -errorcode {TTREK DATA 422} "Expected a local return path."}
+            set returnTo [lindex $args 0]
+        }
+        default {return -code error -errorcode {TTREK DATA 400} "Unknown accounts operation."}
+    }
     package require ttrek-web-user
     if {[::ttrek::web::user::safe_return_to $returnTo] eq {}} {return -code error -errorcode {TTREK DATA 422} "Expected a local return path."}
     set url {}
@@ -10,4 +42,4 @@ proc ::ttrek::web::user::safe_interp_accounts {prefix enabled operation returnTo
     return [dict create enabled $available login_url $url]
 }
 
-package provide ttrek-web-user::handler 1.0
+package provide ttrek-web-user::handler 1.1

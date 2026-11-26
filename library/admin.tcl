@@ -52,6 +52,12 @@ proc ::ttrek::web::user::admin_user_fields {store items} {
     foreach row [dict get [db_execute $connection $query] rows] {
         dict lappend memberships [dict get $row email_key] [dict get $row group_name]
     }
+    set assigned {}
+    set query [db_where [db_select web_user_member_assignments -columns {uid group_name}] \
+        [db_and [predicate $store {}] [db_in [db_col uid] $ids]]]
+    foreach row [dict get [db_execute $connection $query] rows] {
+        dict lappend assigned [dict get $row uid] [dict get $row group_name]
+    }
     set identities {}
     set query [db_order_by [db_where [db_select web_user_identities -columns {uid provider created_at}] \
         [db_and [predicate $store {}] [db_in [db_col uid] $ids]]] [db_asc [db_col provider]]]
@@ -75,10 +81,7 @@ proc ::ttrek::web::user::admin_user_fields {store items} {
         }
         set fullName [string trim "[dict get $names first_name] [dict get $names last_name]"]
         if {$fullName eq {}} {set fullName [dict get $names display_name]}
-        set groups {}
-        if {[dict exists $memberships [dict get $row email_key]]} {
-            set groups [lsort -unique [dict get $memberships [dict get $row email_key]]]
-        }
+        set groups [lsort -unique [concat [dict getdef $memberships [dict get $row email_key] {}] [dict getdef $assigned $uid {}]]]
         set username {}
         if {[dict exists $row username]} {set username [dict get $row username]}
         set fields [text_fields [dict create name $fullName username $username \
