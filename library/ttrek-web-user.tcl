@@ -1,4 +1,4 @@
-package require -exact ttrek-web-user::manifest 1.2.2
+package require -exact ttrek-web-user::manifest 1.2.3
 package require ttrek-web-user::config
 package require ttrek-web-user::request
 #
@@ -8,9 +8,10 @@ package require ttrek-web-user::request
 
 # Load the account package and its storage dependencies.
 package require Tcl
+package require tpersist 0.1.13
 namespace eval ::ttrek::web::user {
     variable root [file dirname [file dirname [info script]]]
-    foreach name {tpersist tpathexp tjson tink tsession twebserver ksuid topenapi} {
+    foreach name {tpathexp tjson tink tsession twebserver ksuid topenapi} {
         package require $name
     }
     namespace import ::tpersist::db_*
@@ -19,4 +20,4 @@ namespace eval ::ttrek::web::user {
     }
     unset name module
 }
-package provide ttrek-web-user 1.2.2
+package provide ttrek-web-user 1.2.3

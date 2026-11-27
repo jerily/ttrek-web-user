@@ -1,11 +1,11 @@
 {
   "name": "ttrek-web-user",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "scripts": {},
   "dependencies": {
     "ttrek-web-core": "^0.2.1",
     "tcl": ">=9.1.0,<10.0.0",
-    "tpersist": "^0.1.8",
+    "tpersist": "^0.1.13",
     "tpathexp": "^1.2.0",
     "jinja2-tcl": "^0.2.0",
     "tjson": "^1.0.28",
@@ -15,7 +15,7 @@
     "ksuid-tcl": "^1.0.5",
     "bcrypt-tcl": "2.0.1",
     "twebserver": "^1.47.60",
-    "tsession": "^2.0.2",
+    "tsession": "^2.0.3",
     "topenapi": "^0.2.0",
     "pure-tcl-aws-ses": "^1.0.0",
     "pure-tcl-aws-sqs": "^1.0.0",
