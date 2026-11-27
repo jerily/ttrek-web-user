@@ -5,15 +5,18 @@
       "name": "web_user_users",
       "columns": {
         "tenant": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "id": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "email_key": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "email": {
@@ -50,7 +53,8 @@
           "default": 0
         },
         "username": {
-          "type": "text"
+          "type": "varchar",
+          "length": 255
         },
         "last_login_at": {
           "type": "bigint",
@@ -117,11 +121,13 @@
       "name": "web_user_profiles",
       "columns": {
         "tenant": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "id": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "first_name": {
@@ -145,11 +151,13 @@
       "name": "web_user_limits",
       "columns": {
         "tenant": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "id": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "hits": {
@@ -179,15 +187,18 @@
       "name": "web_user_registrations",
       "columns": {
         "tenant": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "id": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "email_key": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "email": {
@@ -247,7 +258,8 @@
       "name": "web_user_migrations",
       "columns": {
         "name": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "applied_at": {
@@ -263,15 +275,18 @@
       "name": "web_user_member_assignments",
       "columns": {
         "tenant": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "uid": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "group_name": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         }
       },
@@ -285,11 +300,13 @@
       "name": "web_user_groups",
       "columns": {
         "tenant": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "group_name": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         }
       },
@@ -302,15 +319,18 @@
       "name": "web_user_group_members",
       "columns": {
         "tenant": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "group_name": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "email_key": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         }
       },
@@ -334,15 +354,18 @@
       "name": "web_user_group_permissions",
       "columns": {
         "tenant": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "group_name": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "permission": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         }
       },
@@ -356,19 +379,23 @@
       "name": "web_user_identities",
       "columns": {
         "tenant": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "id": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "uid": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "provider": {
-          "type": "text",
+          "type": "varchar",
+          "length": 255,
           "not_null": true
         },
         "created_at": {

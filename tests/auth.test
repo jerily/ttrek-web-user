@@ -698,16 +698,20 @@ test account-explicit-policy {account policy works without ENV and requires a tr
         [::ttrek::web::user::property $store show_verification_codes] $failed $message
 } -cleanup {set ::env(ENV) LOCAL; ::authtest::cleanup} -result {1 0 0 1 {Required account email needs aws_email_enabled}}
 
-test auth-local-postgres {LOCAL can use PostgreSQL sessions and local email codes together} -constraints postgres -setup {
-    ::authtest::setup LOCAL {bcrypt_cost 5}
-    set pg [::ttrek::web::user::connect [dict create db_dialect postgres postgresql $::env(WEB_USER_TEST_PG)]]
-} -body {
-    set policy [dict replace [dict get $::authtest::store -config] db_dialect postgres]
-    ::ttrek::web::user::initdb $pg $policy
-    set store [::ttrek::web::user::create -connection $pg -config $policy]
-    set token [::ttrek::web::user::new_session $store anon]
-    list [::ttrek::web::user::property $store show_verification_codes] [dict get $store -sessions dialect] [dict get [::ttrek::web::user::session $store $token] kind]
-} -cleanup {::tpersist::db_disconnect $pg; ::authtest::cleanup} -result {1 postgresql anon}
+foreach {dialect variable} {postgresql WEB_USER_TEST_PG mysql WEB_USER_TEST_MYSQL} {
+    ::tcltest::testConstraint $dialect [info exists ::env($variable)]
+    test auth-local-$dialect {server-backed account sessions support local verification codes} -constraints $dialect -setup {
+        ::authtest::setup LOCAL {bcrypt_cost 5}
+        set conn [::ttrek::web::user::connect [dict create db_dialect $dialect $dialect $::env($variable)]]
+    } -body {
+        set policy [dict replace [dict get $::authtest::store -config] db_dialect $dialect]
+        ::ttrek::web::user::initdb $conn $policy
+        set store [::ttrek::web::user::create -connection $conn -config $policy]
+        set token [::ttrek::web::user::new_session $store anon]
+        list [::ttrek::web::user::property $store show_verification_codes] [dict get $store -sessions dialect] \
+            [dict get [::ttrek::web::user::session $store $token] kind]
+    } -cleanup {::tpersist::db_disconnect $conn; ::authtest::cleanup} -result [list 1 $dialect anon]
+}
 
 foreach mode {LOCAL PROD} {
     set constraint [expr {$mode eq "PROD" ? "postgres" : {}}]

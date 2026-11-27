@@ -10,11 +10,17 @@ proc ::ttrek::web::user::connect {config} {
 # Initialize the selected session store and account schema.
 proc ::ttrek::web::user::initdb {connection config} {
     variable root
+    set mysql [expr {[db_dialect $connection] eq "mysql"}]
+    if {$mysql && [dict getdef $config google_enabled false]} {
+        error "Google login requires a SQLite or PostgreSQL OAuth store."
+    }
     ::tsession::initdb $connection $config
-    db_apply_schema $connection [file join $root sql schema.json] -additive true
+    db_apply_schema $connection [file join $root sql schema.json] -additive true -mysql_binary_collation true
     migrate_registrations $connection
-    package require pure-tcl-oauth2-core
-    ::oauth2::store::initdb $connection
+    if {!$mysql} {
+        package require pure-tcl-oauth2-core
+        ::oauth2::store::initdb $connection
+    }
 }
 # Validate account policy and borrow the host SQL connection.
 proc ::ttrek::web::user::create {args} {

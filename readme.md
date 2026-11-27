@@ -31,12 +31,12 @@ removing its routes and before closing the connection.
 per site (for example, `openssl rand -hex 32`), keep it in private configuration,
 and reuse it across workers and restarts. There is no default salt.
 `::ttrek::web::user::connect` passes its connection dictionary to `::tpersist::db_connect_config`.
-Install the matching session adapter in the host application (`tsession-sqlite` or `tsession-postgres`).
-Set `db_dialect` to `sqlite` or `postgres` in the host configuration. Pass it to
+Install the matching session adapter in the host application (`tsession-sqlite`, `tsession-postgres`, or `tsession-mysql`).
+Set `db_dialect` to `sqlite`, `postgresql`, or `mysql` in the host configuration. Pass it to
 `connect`, `initdb`, and the account store policy. A borrowed connection must
-use that dialect and autocommit mode (`-autobegin 0`). Schema changes never happen in `mount` or request handlers.
+use that dialect and autocommit mode (`-autobegin 0`). Schema changes never happen in `mount` or request handlers. The optional Google login flow requires SQLite or PostgreSQL for its OAuth transaction store.
 
-Requires Tcl 9.1 or newer. Dependency minimums include tpersist 0.1.8,
+Requires Tcl 9.1 or newer. Dependency minimums include tpersist 0.1.13,
 Jinja 0.1.1, tjson 1.0.28, tqrcodegen 1.1.1, ksuid 1.0.5 and twebserver 1.47.60.
 
 Mount configuration accepts `assets_url` to supply the browser-asset base URL,
@@ -251,7 +251,7 @@ runs use unique tenant namespaces; never point tests at a production database.
 
 `tsession` signs, reads and sets each mount's cookie using its own configuration
 and the store's Tink MAC handle. Session records, absolute expiry and revocation
-use the configured SQLite or PostgreSQL session adapter, with the same borrowed
+use the configured SQL session adapter, with the same borrowed
 `tpersist` connection as account writes. `initdb` creates `tsession_sessions`;
 there is no old-table fallback or session migration. Existing sessions are
 invalidated by this storage change. Run explicit initialization before PROD startup. Cookies
