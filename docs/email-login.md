@@ -5,7 +5,7 @@ Version 0.6.1 adds optional sign-in with a six-digit code. Enable
 and `aws_email_enabled` must also be true. Configure SES or an SQS queue and its worker. Queued sign-in codes expire with the challenge.
 
 Password registration has a separate mount option, `login_after_email_verification`
-(default `false`). When both flags are true, confirming the registration code
+(default `false`). When this option is true, confirming the registration code
 signs the user in and resumes their requested page after any required MFA.
 
 Run `::ttrek::web::user::initdb $connection $policy` before serving the new version. Its additive

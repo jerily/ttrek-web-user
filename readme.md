@@ -68,7 +68,7 @@ The lifetimes, password and TOTP policy below are defaults. Configure them in
 
 - Register with email and a password of at least 15 characters (up to 72 UTF-8
   bytes), then enter the six-digit email confirmation code. Mounts that enable
-  both `email_login_enabled` and `login_after_email_verification` also sign
+  `login_after_email_verification` also sign
   the user in after any required MFA. Email normalization trims and lowercases;
   passwords are preserved exactly.
   Pending registrations are independent and expire. The first successful
