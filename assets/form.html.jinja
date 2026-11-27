@@ -36,7 +36,7 @@
 <button class="account-button" type="submit">Link Google account</button>
 </form>
 {% endif %}
-<p><a href="{{ prefix }}">Back to account</a></p>
+<p><a href="{{ account_home }}">Back to account</a></p>
 {% else %}
 <form method="post" action="{{ prefix }}/{{ view }}{{ return_query }}">
 <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -60,7 +60,7 @@
 {% if collect_display_name %}<label>Display name (optional) <input name="display_name" value="{{ display_name }}" autocomplete="nickname" maxlength="80"></label><p>Your public name. It does not need to be unique.</p>{% endif %}
 {% if collect_username %}<label>Username <input name="username" value="{{ username }}" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z][A-Za-z0-9_]{2,31}" required></label><p>A unique public handle. You will still sign in with your email.</p>{% endif %}
 {% endif %}
-{% if not password_enabled and (view == "change-password" or view == "close-account" or view == "two-factor/setup" or view == "two-factor/disable") %}<p>Confirm your identity within five minutes before submitting.{% if email_login_enabled %} Use a <a href="{{ prefix }}/email-login">new email sign-in code</a>.{% endif %}{% if google_linked %} You can also confirm Google from the <a href="{{ prefix }}">account page</a>.{% endif %}</p>{% endif %}
+{% if not password_enabled and (view == "change-password" or view == "close-account" or view == "two-factor/setup" or view == "two-factor/disable") %}<p>Confirm your identity within five minutes before submitting.{% if email_login_enabled %} Use a <a href="{{ prefix }}/email-login">new email sign-in code</a>.{% endif %}{% if google_linked %} You can also confirm Google from the <a href="{{ account_home }}">account page</a>.{% endif %}</p>{% endif %}
 {% if view == "close-account" %}
 <p>This permanently deletes your account and profile and signs you out on every device. This cannot be undone.</p>
 {% endif %}
@@ -112,7 +112,7 @@
 {% if view == "email-login/verify" %}<p><a href="{{ prefix }}/email-login{{ return_query }}">Request a new code or use a different email</a></p>{% endif %}
 {% if view == "email-login" or view == "email-login/verify" %}<p><a href="{{ prefix }}/login{{ return_query }}">Back to sign in</a></p>{% endif %}
 {% if view == "register" %}<p>Already have an account? <a href="{{ prefix }}/login{{ return_query }}">Sign in</a></p>{% endif %}
-{% if view == "close-account" %}<p><a href="{{ prefix }}">Cancel</a></p>{% endif %}
+{% if view == "close-account" %}<p><a href="{{ account_home }}">Cancel</a></p>{% endif %}
 {% if view == "verify" %}
 {% if verification_emails_enabled %}<form class="account-resend" method="post" action="{{ prefix }}/resend-verification{{ return_query }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="account-button account-button-secondary" type="submit">Send a new code</button></form>{% endif %}
 <p><a href="{{ prefix }}/login{{ return_query }}">Back to sign in</a></p>

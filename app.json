@@ -40,6 +40,7 @@
   },
   "inputs": {
     "settings.google_enabled": {"type": "boolean", "default": false, "summary": "Enable the Google sign-in and account-linking routes."},
+    "settings.account_home": {"type": "string", "default": "", "summary": "Local account page used after sign-in and for account navigation. An explicit safe return_to takes precedence."},
     "settings.email_login_enabled": {"type": "boolean", "default": false, "summary": "Enable passwordless sign-in with an emailed code."},
     "policy.collect_names": {"type": "boolean", "default": false, "summary": "Collect first and last names and enable profile editing."},
     "policy.collect_display_name": {"type": "boolean", "default": false, "summary": "Collect an optional public display name and enable profile editing."},

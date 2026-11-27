@@ -308,6 +308,8 @@ and preserves an explicit choice when the login form is redisplayed.
 Successful account POSTs render the next form directly so LOCAL codes can be
 shown once without persisting plaintext; reloading a consumed POST is rejected.
 
+The optional `account_home` mount setting selects a local landing page such as `/account` after sign-in and for account navigation. A valid explicit `return_to` takes precedence.
+
 Unauthenticated GET/HEAD requests to protected account pages receive a 302 to
 `/user/login?return_to=...` (using the configured prefix). The original path and
 query are retained. Login, registration, verification, recovery and MFA forms
@@ -315,7 +317,7 @@ carry this destination through their actions and links. After successful login
 and any required MFA, a 302 returns the browser there with its new session cookie.
 When `email_login_enabled` and `login_after_email_verification` are both enabled,
 registration verification follows the same redirect after any required MFA.
-Without a return destination, the usual account page is rendered.
+When both `return_to` and `account_home` are empty, the package renders its built-in account page.
 Only local paths beginning with a single slash are accepted; external URLs,
 backslashes, control characters and encoded authorities are ignored.
 

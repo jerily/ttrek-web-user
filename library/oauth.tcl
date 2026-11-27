@@ -186,7 +186,7 @@ proc ::ttrek::web::user::google_start {config request context params} {
             }
         }
         set target [requested_return_to $request]
-        if {$target eq {}} {set target [dict get $config -prefix]}
+        if {$target eq {}} {set target [dict get $config -account-home]}
         set start [[dict get $config -google-client] start -browser_session $token -return_to $target -prompt select_account]
         [dict get $config -google-store] put account_flow [::oauth2::core::digest [dict get $start state]] \
             [dict create intent $intent uid $uid browser [::oauth2::core::digest $token] revision [expr {$uid eq {} ? -1 : [dict get $user revision]}]] [expr {[clock seconds]+600}]
@@ -221,7 +221,7 @@ proc ::ttrek::web::user::google_callback {config request context params} {
             if {$intent eq "login"} {notify_verified_identity $config $request $token}
         }
         set target [safe_return_to [dict get $identity return_to]]
-        if {$target eq {}} {set target [dict get $config -prefix]}
+        if {$target eq {}} {set target [dict get $config -account-home]}
         if {[dict get [session $store $token] kind] eq "two-factor"} {set target [dict get $config -prefix]/two-factor[return_query $target]}
         return [set_cookie $config [redirect $target] $token]
     } trap {WEB USER} {message opts} {
@@ -246,6 +246,6 @@ proc ::ttrek::web::user::google_unlink {config request context params} {
             revoke $store $uid
             set token [new_session $store auth $uid {} [session_persistent $row]]
         }
-        return [set_cookie $config [redirect [dict get $config -prefix]] $token]
+        return [set_cookie $config [redirect [dict get $config -account-home]] $token]
     } trap {WEB USER} {message opts} {return [response [lindex [dict get $opts -errorcode] 2] $message text/plain]}
 }
