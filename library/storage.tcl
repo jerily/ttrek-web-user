@@ -15,7 +15,7 @@ proc ::ttrek::web::user::initdb {connection config} {
         error "Google login requires a SQLite or PostgreSQL OAuth store."
     }
     ::tsession::initdb $connection $config
-    db_apply_schema $connection [file join $root sql schema.json] -additive true -mysql_binary_collation true
+    db_apply_schema $connection [file join $root sql schema.json] -additive true
     migrate_registrations $connection
     if {!$mysql} {
         package require pure-tcl-oauth2-core

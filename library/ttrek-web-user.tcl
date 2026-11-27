@@ -8,7 +8,7 @@ package require ttrek-web-user::request
 
 # Load the account package and its storage dependencies.
 package require Tcl
-package require tpersist 0.1.13
+package require tpersist 0.1.12
 namespace eval ::ttrek::web::user {
     variable root [file dirname [file dirname [info script]]]
     foreach name {tpathexp tjson tink tsession twebserver ksuid topenapi} {
