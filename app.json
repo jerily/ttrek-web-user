@@ -1,5 +1,5 @@
 {
-  "format": "ttrek-web-api/1",
+  "format": "ttrek-web-app/1",
   "package": "ttrek-web-user",
   "summary": "Mount account registration, sign-in, profiles, and user administration on a Tcl web router.",
   "mount": {

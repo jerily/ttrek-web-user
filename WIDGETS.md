@@ -1,6 +1,6 @@
 # Sharing widgets between packages
 
-The account package exports two widgets in its installed `api.json` for pages
+The account package exports two widgets in its installed `app.json` for pages
 using `ttrek-web-widgets`. Select `user/account_actions` for the signed-in
 member's account links and sign-out form. Select `user/profile_card` with a
 required `user_id` to display the member's public name and handle. Both use the
