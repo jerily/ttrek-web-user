@@ -34,9 +34,9 @@ and reuse it across workers and restarts. There is no default salt.
 Install the matching session adapter in the host application (`tsession-sqlite`, `tsession-postgres`, or `tsession-mysql`).
 Set `db_dialect` to `sqlite`, `postgresql`, or `mysql` in the host configuration. Pass it to
 `connect`, `initdb`, and the account store policy. A borrowed connection must
-use that dialect and autocommit mode (`-autobegin 0`). Schema changes never happen in `mount` or request handlers. The optional Google login flow requires SQLite or PostgreSQL for its OAuth transaction store.
+use that dialect and autocommit mode (`-autobegin 0`). On MySQL 8, provision the account database with `utf8mb4_0900_bin` collation to preserve case-sensitive identifiers. Schema changes never happen in `mount` or request handlers. The optional Google login flow requires SQLite or PostgreSQL for its OAuth transaction store.
 
-Requires Tcl 9.1 or newer. Dependency minimums include tpersist 0.1.13,
+Requires Tcl 9.1 or newer. Dependency minimums include tpersist 0.1.12,
 Jinja 0.1.1, tjson 1.0.28, tqrcodegen 1.1.1, ksuid 1.0.5 and twebserver 1.47.60.
 
 Mount configuration accepts `assets_url` to supply the browser-asset base URL,
