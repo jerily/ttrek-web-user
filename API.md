@@ -1,7 +1,7 @@
 # Package API manifest
 
-Read [api.json](api.json) for mount options, callbacks, and ordered HTTP routes
-in the `ttrek-web-api/1` format. Edit the manifest to change route declarations.
+Read [app.json](app.json) for mount options, callbacks, and ordered HTTP routes
+in the `ttrek-web-app/1` format. Edit the manifest to change route declarations.
 The account mount reads it through `ttrek-web-core` at runtime.
 
 ## Availability and permissions
@@ -37,7 +37,7 @@ routes. This example mounts accounts at `/members` and protects a host route.
 
 ```json
 {
-  "format": "ttrek-web-api/1",
+  "format": "ttrek-web-app/1",
   "mounts": [{"package": "ttrek-web-user", "prefix": "/members"}],
   "routerMiddleware": [],
   "routes": [{

@@ -288,7 +288,7 @@ step that updates existing identities and their encrypted data and sessions.
 
 ## Deferred loading
 
-`::ttrek::web::core::manifest ttrek-web-user` reads [api.json](api.json) without loading
+`::ttrek::web::core::manifest ttrek-web-user` reads [app.json](app.json) without loading
 the application handlers. Pass the manifest, prefix and mount configuration to
 `::ttrek::web::core::route_plan` to resolve bindings, middleware, and routes.
 
