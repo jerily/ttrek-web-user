@@ -1157,8 +1157,16 @@ test auth-navigation-protected {Protected pages send guests to login with their 
     set result
 } -cleanup {::authtest::cleanup} -result {302 1 no-store 302 1 no-store 302 1 no-store 302 1 no-store 302 1 no-store 302 1 no-store /user/login?return_to=%2Fuser%2Fprofile%3Ftab%3Dsecurity}
 
+test auth-account-home {direct sign-in redirects to the configured home} -setup {
+    ::authtest::setup LOCAL {bcrypt_cost 4} {account_home /account}
+    ::authtest::register
+} -body {
+    ::authtest::call GET /user/login
+    list [::authtest::call POST /user/login [::authtest::credentials]] [dict get $::authtest::last headers Location]
+} -cleanup {::authtest::cleanup} -result {302 /account}
+
 test auth-navigation-login {Login redirects only after authentication and issues the rotated cookie} -setup {
-    ::authtest::setup LOCAL {bcrypt_cost 4}
+    ::authtest::setup LOCAL {bcrypt_cost 4} {account_home /account}
     ::authtest::register
 } -body {
     set path /user/login?return_to=%2Fdocs%2Fguide%3Ftab%3Dexamples%23start

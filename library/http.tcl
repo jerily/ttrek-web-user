@@ -267,13 +267,14 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
         record_visit $store [authenticated $store $row]
         set returnTo [requested_return_to $request]
         dict set context return_to $returnTo
+        set destination [expr {$returnTo eq {} ? [dict get $config -config account_home] : $returnTo}]
         if {[dict get $request method] ne "POST"} {
             if {$view in {account profile change-password close-account two-factor/setup two-factor/disable google/link} &&
                 [authenticated $store $row] eq {}} {
                 return [sign_in_redirect $config $request]
             }
-            if {$returnTo ne {} && $view in {login register email-login email-login/verify} && [authenticated $store $row] ne {}} {
-                return [redirect $returnTo]
+            if {$destination ne {} && $view in {login register email-login email-login/verify} && [authenticated $store $row] ne {}} {
+                return [redirect $destination]
             }
             if {$row eq {}} {
                 # Avoid unbounded anonymous-session creation from one peer.
@@ -348,9 +349,13 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
         }
         if {[dict get $result token] ne {}} {set token [dict get $result token]}
         deliver_after_commit $config [dict get $result delivery]
-        if {$returnTo ne {} && $view in {login register verify two-factor email-login/verify} &&
+        if {$destination ne {} && $view in {login register verify two-factor email-login/verify} &&
             [authenticated $store [session $store $token]] ne {}} {
-            return [set_cookie $config [redirect $returnTo] $token]
+            return [set_cookie $config [redirect $destination] $token]
+        }
+        if {[dict get $config -config account_home] ne {} && [dict get $result view] eq "account" &&
+            $view in {profile change-password two-factor/setup two-factor/disable}} {
+            return [set_cookie $config [redirect [dict get $config -account-home]] $token]
         }
         set extra [dict create message [dict get $result message] debug_code [dict get $result debug_code]]
         return [form_response $config [dict get $result view] $token $context $extra]

@@ -15,7 +15,7 @@ proc ::ttrek::web::user::mount {router args} {
 # Validate the mount settings and prepare the resources used by its handlers.
 proc ::ttrek::web::user::prepare_configured {config} {
     variable root
-    set settings [::ttrek::web::core::options {prefix /user verified_identity_callback {} email_enabled false email_from {} email_region {} email_queue_enabled false email_queue_url {} email_queue_callback {} email_login_enabled false login_after_email_verification false master_template {} templates {} template_renderer {} title Account issuer {} origin {} properties {} assets_url {} google_enabled false google_client_id {} google_redirect_uri {} validate_templates true} {*}[dict get $config -config]]
+    set settings [::ttrek::web::core::options {prefix /user account_home {} verified_identity_callback {} email_enabled false email_from {} email_region {} email_queue_enabled false email_queue_url {} email_queue_callback {} email_login_enabled false login_after_email_verification false master_template {} templates {} template_renderer {} title Account issuer {} origin {} properties {} assets_url {} google_enabled false google_client_id {} google_redirect_uri {} validate_templates true} {*}[dict get $config -config]]
     foreach key {email_login_enabled login_after_email_verification} {
         if {![string is boolean -strict [dict get $settings $key]]} {error "$key must be a boolean"}
     }
@@ -28,6 +28,10 @@ proc ::ttrek::web::user::prepare_configured {config} {
     }
     set prefix [string trimright [dict get $config -prefix] /]
     if {![regexp {^(/[A-Za-z0-9_-]+)+$} $prefix]} {error "mount prefix must be a non-root local path"}
+    set home [dict get $settings account_home]
+    if {$home ne {} && [safe_return_to $home] eq {}} {error "account_home must be a local URL"}
+    dict set config -account-home [expr {$home eq {} ? $prefix : $home}]
+    dict set settings properties account_home [list S [dict get $config -account-home]]
     dict set config -prefix $prefix
     if {[dict get $settings assets_url] eq {}} {dict set settings assets_url $prefix/_assets}
     dict set settings assets_url [string trimright [dict get $settings assets_url] /]
