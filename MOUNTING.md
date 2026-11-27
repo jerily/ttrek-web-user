@@ -126,8 +126,7 @@ It is disabled by default and requires `email_enabled` in PROD. The routes are
 All active accounts can sign in, including those with unverified email; a valid
 code verifies their email. A new address gets a passwordless account after verification.
 To also sign in users who confirm a password registration code, set the mount
-option `login_after_email_verification true`. It defaults to false and takes
-effect only with `email_login_enabled true`. Enrolled users still complete MFA.
+option `login_after_email_verification true`. It defaults to false. Enrolled users still complete MFA.
 The six-digit code is bound to the requesting browser, expires after `code_ttl`,
 and is consumed once. `challenge_limit` bounds guesses for its entire lifetime;
 the existing account/IP limits, `resend_cooldown`, and registration CAPTCHA
@@ -315,7 +314,7 @@ Unauthenticated GET/HEAD requests to protected account pages receive a 302 to
 query are retained. Login, registration, verification, recovery and MFA forms
 carry this destination through their actions and links. After successful login
 and any required MFA, a 302 returns the browser there with its new session cookie.
-When `email_login_enabled` and `login_after_email_verification` are both enabled,
+When `login_after_email_verification` is enabled,
 registration verification follows the same redirect after any required MFA.
 When both `return_to` and `account_home` are empty, the package renders its built-in account page.
 Only local paths beginning with a single slash are accepted; external URLs,
