@@ -26,6 +26,10 @@ proc ::ttrek::web::user::settings {config} {
         if {![string is boolean -strict [dict get $config $key]]} {error "$key must be a boolean"}
         dict set config $key [expr {!![dict get $config $key]}]
     }
+    if {[dict get $config show_verification_codes] && [info exists ::env(ENV)] && $::env(ENV) eq "PROD"} {
+        puts stderr {ttrek-web-user: warning: ignoring show_verification_codes in ENV=PROD}
+        dict set config show_verification_codes 0
+    }
     foreach {key minimum maximum} {
         bcrypt_cost 4 16 password_min_length 6 72 captcha_ttl 1 3600 captcha_length 4 12
         login_captcha_after 0 100000 login_captcha_window 1 86400
