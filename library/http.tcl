@@ -3,10 +3,6 @@
 # SPDX-FileCopyrightText: 2026 Neofytos Dimitriou (neo@jerily.cy)
 #
 
-# Build an uncached response with account security headers.
-interp alias {} ::ttrek::web::user::response {} ::ttrek::web::core::response
-# Read a request header without case sensitivity.
-interp alias {} ::ttrek::web::user::header {} ::ttrek::web::core::header
 # Read and verify the account cookie.
 proc ::ttrek::web::user::cookie_token {config request} {
     ::tsession::cookie::read [dict get $config -session-cookie] $request
@@ -69,22 +65,14 @@ proc ::ttrek::web::user::csrf {config action request context submitted} {
 }
 proc ::ttrek::web::user::same_origin {config request} {
     set expectedOrigin [dict get $config -config origin]
-    set host [header $request host]
+    set host [::ttrek::web::core::header $request host]
     # LOCAL browsers may use either loopback name and a custom listening port.
     # Still require the submitted Origin to match that request's host and port.
     if {[property [dict get $config -store] allow_loopback_origin] &&
         [regexp -nocase {^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]{1,5})?$} $host]} {
         set expectedOrigin [lindex [split $expectedOrigin :] 0]://[string tolower $host]
     }
-    expr {[header $request origin] eq {} || [header $request origin] eq $expectedOrigin}
-}
-# Parse a bounded URL-encoded body and reject duplicate fields.
-proc ::ttrek::web::user::form {request {maximum 32768}} {
-    try {
-        ::ttrek::web::core::form $request $maximum
-    } trap {WEB CORE} {message options} {
-        fail [lindex [dict get $options -errorcode] 2] $message
-    }
+    expr {[::ttrek::web::core::header $request origin] eq {} || [::ttrek::web::core::header $request origin] eq $expectedOrigin}
 }
 # Encode ordinary fields as explicit JSON strings.
 proc ::ttrek::web::user::text_fields {values} {
@@ -92,8 +80,6 @@ proc ::ttrek::web::user::text_fields {values} {
     dict for {key value} $values {dict set result $key [list S $value]}
     return $result
 }
-# Read a UTF-8 resource and always close its channel.
-interp alias {} ::ttrek::web::user::read_text {} ::ttrek::web::core::read_text
 # Render the selected form with escaped account data.
 proc ::ttrek::web::user::render {config view token {extra {}}} {
     set store [dict get $config -store]
@@ -163,7 +149,7 @@ proc ::ttrek::web::user::render {config view token {extra {}}} {
     dict set context admin_view {BOOL 0}
     dict set context email_login_enabled [list BOOL [dict get $config -config email_login_enabled]]
 
-    set result [response 200 [render_template $config form.html.jinja \
+    set result [::ttrek::web::core::response 200 [render_template $config form.html.jinja \
         [::tjson::typed_to_json [list M $context]]]]
     if {$useFormDetails} {
         set policy [dict get $result headers content-security-policy]
@@ -211,7 +197,7 @@ proc ::ttrek::web::user::form_error {config view token context fields message st
     }
     try {
         return [form_response $config $view $token $context $extra $status $needsCaptcha]
-    } trap {WEB USER} {message opts} {
+    } trap {WEB CORE} {message opts} - trap {WEB USER} {message opts} {
         # A CAPTCHA issuance limit must also stay HTML, without another issuance.
         dict set extra message $message
         dict set extra reload_form 1
@@ -261,7 +247,7 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
             }
             return [form_response $config $view $token $context]
         }
-        set fields [form $request [property $store form_max_bytes]]
+        set fields [::ttrek::web::core::form $request [property $store form_max_bytes]]
         if {$row eq {} || ![dict exists $fields csrf] || ![csrf $config verify $request $context [dict get $fields csrf]]} {fail 403 "Invalid CSRF token. Reload the form."}
         set operation [dict get $config -operations $view]
         set current [authenticated $store $row]
@@ -345,7 +331,7 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
         }
         set extra [dict create message [dict get $result message] debug_code [dict get $result debug_code]]
         return [form_response $config [dict get $result view] $token $context $extra]
-    } trap {WEB USER} {message opts} {
+    } trap {WEB CORE} {message opts} - trap {WEB USER} {message opts} {
         set status [lindex [dict get $opts -errorcode] 2]
         set needsCaptcha -1
         if {$view eq "login" && $status == 401 && [info exists passwordCheck] && $passwordCheck} {

@@ -3,13 +3,10 @@
 # SPDX-FileCopyrightText: 2026 Neofytos Dimitriou (neo@jerily.cy)
 #
 
-# Load inline OpenAPI operations once per mount. Override only numeric limits
-# from validated site configuration; keep the schemas as ordinary JSON files.
-interp alias {} ::ttrek::web::user::read_operations {} ::ttrek::web::core::read_operations
 # Adjust form schemas to the configured profile fields.
 proc ::ttrek::web::user::request_operations {store} {
     variable root
-    set operations [read_operations [file join $root schemas operations.json] {}]
+    set operations [::ttrek::web::core::read_operations [file join $root schemas operations.json] {}]
     foreach view {register profile} {
         set document [::tjson::parse [dict get $operations $view]]
         try {

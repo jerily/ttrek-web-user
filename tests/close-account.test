@@ -123,7 +123,7 @@ test close-account-authentication {anonymous, recovery-only and pending MFA sess
     set result {}
     foreach kind {anon reset two-factor verify-email} {
         set token [::ttrek::web::user::new_session $store $kind $uid 123456]
-        set issued [::ttrek::web::user::set_cookie $::authtest::config [::ttrek::web::user::response 200 {}] $token]
+        set issued [::ttrek::web::user::set_cookie $::authtest::config [::ttrek::web::core::response 200 {}] $token]
         set ::authtest::cookie [lindex [split [dict get $issued headers Set-Cookie] {;}] 0]
         set ::authtest::csrf [::ttrek::web::user::csrf_token $::authtest::config $token]
         lappend result [::authtest::call GET /user/close-account] \

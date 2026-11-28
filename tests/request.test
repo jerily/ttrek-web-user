@@ -20,7 +20,7 @@ proc ::requesttest::setup {} {
     ::ttrek::web::user::sync_access $store {admin member@example.com moderator member@example.com} \
         {admin {monitor.view, forum.edit} moderator forum.edit}
     variable token [::ttrek::web::user::new_session $store auth $uid]
-    set response [::ttrek::web::user::set_cookie $config [::ttrek::web::user::response 200 ok] $token]
+    set response [::ttrek::web::user::set_cookie $config [::ttrek::web::core::response 200 ok] $token]
     variable request [dict create method GET path / headers [dict create Cookie [lindex [split [dict get $response headers Set-Cookie] {;}] 0]]]
     variable calls 0
     trace add execution ::tpersist::db_execute enter ::requesttest::count

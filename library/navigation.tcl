@@ -8,7 +8,7 @@ proc ::ttrek::web::user::safe_return_to {value} {
     if {[string length $value] > 4096 || [regexp {[\x00-\x20\x7f\\]} $value]} {return {}}
     set path [lindex [split $value ?#] 0]
     # Decode the path for validation as well: encoded separators cannot hide an authority.
-    if {[catch {decode $path} path] || [regexp {[%\x00-\x20\x7f\\]} $path] ||
+    if {[catch {::ttrek::web::core::decode $path} path] || [regexp {[%\x00-\x20\x7f\\]} $path] ||
         ![string match /* $path] || [string match //* $path]} {return {}}
     return $value
 }
@@ -29,10 +29,10 @@ proc ::ttrek::web::user::requested_return_to {request} {
     set seen 0
     foreach pair [split [dict get $request queryString] &] {
         set at [string first = $pair]
-        if {$at < 1 || [decode [string range $pair 0 [expr {$at - 1}]]] ne "return_to"} {continue}
+        if {$at < 1 || [::ttrek::web::core::decode [string range $pair 0 [expr {$at - 1}]]] ne "return_to"} {continue}
         if {$seen} {return {}}
         set seen 1
-        set value [decode [string range $pair [expr {$at + 1}] end]]
+        set value [::ttrek::web::core::decode [string range $pair [expr {$at + 1}] end]]
     }
     safe_return_to $value
 }
@@ -45,7 +45,7 @@ proc ::ttrek::web::user::return_query {target} {
 }
 
 proc ::ttrek::web::user::redirect {location} {
-    set result [response 302 {}]
+    set result [::ttrek::web::core::response 302 {}]
     dict set result headers Location $location
     return $result
 }
