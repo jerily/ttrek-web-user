@@ -4,20 +4,9 @@
 #
 
 # Build an uncached response with account security headers.
-proc ::ttrek::web::user::response {status body {type {text/html; charset=utf-8}}} {
-    # no-referrer makes browsers send Origin: null on form POSTs, which fails
-    # our origin check. same-origin preserves it without sending external referrers.
-    dict create statusCode $status body $body headers [dict create content-type $type \
-        cache-control no-store x-content-type-options nosniff referrer-policy same-origin \
-        content-security-policy {default-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'}]
-}
+interp alias {} ::ttrek::web::user::response {} ::ttrek::web::core::response
 # Read a request header without case sensitivity.
-proc ::ttrek::web::user::header {request name} {
-    if {[dict exists $request headers]} {
-        dict for {key value} [dict get $request headers] {if {[string equal -nocase $key $name]} {return $value}}
-    }
-    return {}
-}
+interp alias {} ::ttrek::web::user::header {} ::ttrek::web::core::header
 # Read and verify the account cookie.
 proc ::ttrek::web::user::cookie_token {config request} {
     ::tsession::cookie::read [dict get $config -session-cookie] $request
@@ -91,22 +80,11 @@ proc ::ttrek::web::user::same_origin {config request} {
 }
 # Parse a bounded URL-encoded body and reject duplicate fields.
 proc ::ttrek::web::user::form {request {maximum 32768}} {
-    if {[string tolower [string trim [lindex [split [header $request content-type] {;}] 0]]] ne "application/x-www-form-urlencoded"} {fail 415 "Use URL-encoded form data."}
-    if {![dict exists $request body]} {fail 400 "Missing form body."}
-    set body [dict get $request body]
-    if {[string length $body] > $maximum} {fail 413 "Form too large."}
-    if {[dict exists $request isBase64Encoded] && [dict get $request isBase64Encoded]} {
-        if {[catch {binary decode base64 -strict $body} body]} {fail 400 "Invalid body."}
+    try {
+        ::ttrek::web::core::form $request $maximum
+    } trap {WEB CORE} {message options} {
+        fail [lindex [dict get $options -errorcode] 2] $message
     }
-    set fields {}
-    foreach pair [split $body &] {
-        set at [string first = $pair]
-        if {$at < 1} {fail 400 "Invalid form field."}
-        set key [decode [string range $pair 0 [expr {$at-1}]]]
-        if {[dict exists $fields $key]} {fail 400 "Duplicate form field."}
-        dict set fields $key [decode [string range $pair [expr {$at+1}] end]]
-    }
-    return $fields
 }
 # Encode ordinary fields as explicit JSON strings.
 proc ::ttrek::web::user::text_fields {values} {
@@ -115,10 +93,7 @@ proc ::ttrek::web::user::text_fields {values} {
     return $result
 }
 # Read a UTF-8 resource and always close its channel.
-proc ::ttrek::web::user::read_text {filename} {
-    set f [open $filename r]
-    try {fconfigure $f -encoding utf-8; read $f} finally {close $f}
-}
+interp alias {} ::ttrek::web::user::read_text {} ::ttrek::web::core::read_text
 # Render the selected form with escaped account data.
 proc ::ttrek::web::user::render {config view token {extra {}}} {
     set store [dict get $config -store]

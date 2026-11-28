@@ -36,25 +36,16 @@ proc ::ttrek::web::user::email {value} {
 
 # Decode form text with strict percent and UTF-8 validation.
 proc ::ttrek::web::user::decode {value} {
-    set value [string map {+ { }} $value]
-    set bytes {}
-    for {set i 0} {$i < [string length $value]} {incr i} {
-        set character [string index $value $i]
-        if {$character eq "%"} {
-            set hex [string range $value [expr {$i+1}] [expr {$i+2}]]
-            if {![regexp {^[a-fA-F0-9]{2}$} $hex]} {fail 400 "Invalid percent encoding."}
-            append bytes [binary format H2 $hex]
-            incr i 2
-        } else {append bytes [encoding convertto utf-8 $character]}
+    package require ttrek-web-core 0.2.3
+    try {
+        ::ttrek::web::core::decode $value
+    } trap {WEB CORE} {message options} {
+        fail [lindex [dict get $options -errorcode] 2] $message
     }
-    if {[catch {encoding convertfrom utf-8 $bytes} text] || [encoding convertto utf-8 $text] ne $bytes || [string first \x00 $text] >= 0} {
-        fail 400 "Invalid UTF-8 form."
-    }
-    return $text
 }
 
 # Return a structured account HTTP error.
 proc ::ttrek::web::user::fail {status message} {return -code error -errorcode [list WEB USER $status] $message}
 
 source [file join [file dirname [info script]] navigation.tcl]
-package provide ttrek-web-user::config 1.0
+package provide ttrek-web-user::config 1.1
