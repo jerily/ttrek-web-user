@@ -5,22 +5,7 @@
 
 # Load inline OpenAPI operations once per mount. Override only numeric limits
 # from validated site configuration; keep the schemas as ordinary JSON files.
-proc ::ttrek::web::user::read_operations {filename overrides} {
-    set document [::tjson::parse [read_text $filename]]
-    try {
-        dict for {path limits} $overrides {
-            set node [lindex [::tjson::query $document $path] 0]
-            dict for {name value} $limits {
-                ::tjson::replace_item_in_object $node $name [list N $value]
-            }
-        }
-        set operations {}
-        foreach node [::tjson::get_child_items $document] {
-            dict set operations [::tjson::get_string $node] [::tjson::to_json $node]
-        }
-        return $operations
-    } finally {::tjson::destroy $document}
-}
+interp alias {} ::ttrek::web::user::read_operations {} ::ttrek::web::core::read_operations
 # Adjust form schemas to the configured profile fields.
 proc ::ttrek::web::user::request_operations {store} {
     variable root
