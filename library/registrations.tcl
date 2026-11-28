@@ -13,6 +13,7 @@ proc ::ttrek::web::user::registration {store id} {
 # Resolve a verification request to its shared per-email attempt bucket.
 proc ::ttrek::web::user::verification_email_key {store row} {
     set kind [dict get $row kind]
+    if {$kind eq "google-verify"} {return [dict get $row uid]}
     if {$kind eq "verify"} {
         set subject [registration $store [dict get $row uid]]
     } elseif {$kind in {verify-email auth}} {
@@ -93,8 +94,11 @@ proc ::ttrek::web::user::action_verify {config row fields} {
     set store [dict get $config -store]
     set uid [dict get $row uid]
     set kind [dict get $row kind]
-    if {$kind ni {verify verify-email}} {fail 400 "Invalid or expired code."}
+    if {$kind ni {verify verify-email google-verify}} {fail 400 "Invalid or expired code."}
     check_code $store $row $kind [dict get $fields code]
+    if {$kind eq "google-verify"} {
+        return [google_complete $config $row [pending_google_identity $store $row] login {} 1]
+    }
     if {$kind eq "verify"} {
         set pending [registration $store $uid]
         if {$pending eq {}} {fail 400 "Invalid or expired code."}
@@ -122,6 +126,9 @@ proc ::ttrek::web::user::action_resend_verification {config row fields} {
     if {![property $store verification_emails_enabled]} {fail 403 "Verification emails are disabled."}
     set uid [dict get $row uid]
     set kind [dict get $row kind]
+    if {$kind eq "google-verify"} {
+        return [google_email_challenge $config $row [pending_google_identity $store $row]]
+    }
     if {$kind eq "verify"} {
         set subject [registration $store $uid]
         if {$subject ne {}} {

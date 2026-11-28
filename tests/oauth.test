@@ -8,6 +8,8 @@ proc ::googletest::transport {method url fields headers} {
     if {[string match */jwks $url]} {set body [::tink::jwt::export_jwks $key]} else {
         set now [clock seconds]
         set claims [dict create iss {S https://accounts.google.com} sub [list S $subject] aud {S fake-client} iat [list N $now] exp [list N [expr {$now+300}]] nonce [list S $nonce] email [list S $address] email_verified {BOOL 1}]
+        if {$::googletest::hd ne {}} {dict set claims hd [list S $::googletest::hd]}
+        if {$tamper eq "unverified"} {dict set claims email_verified {BOOL 0}}
         if {$tamper eq "nonce"} {dict set claims nonce {S incorrect}}
         set token [::tink::jwt::sign $key [list M $claims]]
         set body [::oauth2::core::encode_json [dict create access_token {S fake-access} token_type {S Bearer} expires_in {N 300} \
@@ -27,6 +29,7 @@ proc ::googletest::setup {{settings {}}} {
     dict set $configVar -transport ::googletest::transport
     dict set $configVar -metadata {{"issuer":"https://accounts.google.com","authorization_endpoint":"https://accounts.google.com/auth","token_endpoint":"https://accounts.google.com/token","jwks_uri":"https://accounts.google.com/jwks"}}
     set ::googletest::key [::tink::register_keyset [::tink::jwt::create_private_keyset RS256_2048_F4]]
+    set ::googletest::hd example.com
     set ::googletest::subject google-user; set ::googletest::address google@example.com; set ::googletest::tamper {}
     ::authtest::call GET /user/login
 }
@@ -102,6 +105,48 @@ test google-login {verified Google identity creates a passwordless account and r
         [string match *fake-secret-never-render* [dict get $::authtest::last body]] \
         [::authtest::call GET $callback]
 } -cleanup {::googletest::cleanup} -result {302 1 0 1 0 400}
+test google-gmail {verified Gmail signs in without an independent email challenge} -setup {::googletest::setup} -body {
+    set ::googletest::hd {}
+    set ::googletest::address Person@GMAIL.COM
+    list [::authtest::call GET [::googletest::start]] [dict get [::authtest::me] email] $::authtest::delivered
+} -cleanup ::googletest::cleanup -result {302 person@gmail.com {}}
+
+test google-third-party {a third-party Google address must prove mailbox ownership before signup and subsequent login} -setup {
+    ::googletest::setup
+} -body {
+    set ::googletest::hd {}
+    set store $::authtest::store
+    set result [list [::authtest::call GET [::googletest::start]] [expr {[::authtest::me] eq {}}] \
+        [string match {*Verify your email to finish signing in with Google*} [dict get $::authtest::last body]] \
+        [lrange $::authtest::delivered 0 1] [llength [::ttrek::web::user::rows $store web_user_users]] \
+        [llength [::ttrek::web::user::rows $store web_user_identities]]]
+    set code [lindex $::authtest::delivered 2]
+    set wrong [expr {$code eq "000000" ? "111111" : "000000"}]
+    lappend result [::authtest::call POST /user/verify [dict create code $wrong]] [expr {[::authtest::me] eq {}}] \
+        [::authtest::call POST /user/resend-verification] \
+        [::authtest::call POST /user/verify?return_to=%2Fprojects [dict create code [lindex $::authtest::delivered 2]]] \
+        [dict get $::authtest::last headers Location]
+    set uid [dict get [::authtest::me] id]
+    lappend result [::ttrek::web::user::google_linked $store $uid]
+    ::authtest::call GET /user
+    ::authtest::call POST /user/logout
+    ::authtest::call GET /user/login
+    lappend result [::authtest::call GET [::googletest::start]] [expr {[::authtest::me] eq {}}]
+    ::authtest::call POST /user/verify [dict create code [lindex $::authtest::delivered 2]]
+    lappend result [expr {[dict get [::authtest::me] id] eq $uid}]
+} -cleanup ::googletest::cleanup -result {200 1 1 {verify google@example.com} 0 0 400 1 200 302 /projects 1 200 1 1}
+
+test google-unverified-claim {only independent mailbox proof can confirm a third-party address with an unverified claim} -setup {
+    ::googletest::setup
+    set ::googletest::tamper unverified
+} -body {
+    set result [list [::authtest::call GET [::googletest::start]]]
+    set ::googletest::hd {}
+    lappend result [::authtest::call GET [::googletest::start]] [expr {[::authtest::me] eq {}}]
+    ::authtest::call POST /user/verify [dict create code [lindex $::authtest::delivered 2]]
+    lappend result [dict get [::authtest::me] email_verified]
+} -cleanup ::googletest::cleanup -result {403 200 1 1}
+
 test google-no-email-link {matching email never links a local account automatically} -setup {::googletest::setup} -body {
     ::authtest::register
     set ::googletest::address person@example.com

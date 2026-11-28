@@ -22,7 +22,7 @@ proc ::ttrek::web::user::new_session {store {kind anon} {uid {}} {code {}} {stay
     if {$kind ne "anon"} {request_mutating}
     set token [random_token]
     set id [tag $store $token session]
-    set ttl [property $store [expr {$kind eq "auth" ? "session_ttl" : ($kind in {verify verify-email reset email-login} ? "code_ttl" : "challenge_ttl")}]]
+    set ttl [property $store [expr {$kind eq "auth" ? "session_ttl" : ($kind in {verify google-verify verify-email reset email-login} ? "code_ttl" : "challenge_ttl")}]]
     set staySignedIn [expr {$kind in {auth two-factor email-login} && $staySignedIn}]
     if {$kind eq "auth" && $staySignedIn} {set ttl [property $store persistent_session_ttl]}
     set codeTag [expr {$code eq {} ? {} : [tag $store $code [list code $id]]}]

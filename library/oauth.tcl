@@ -114,8 +114,31 @@ proc ::ttrek::web::user::google_mark_session {store token when} {
         fail 409 "Session changed; sign in again."
     }
 }
+# Keep just the signed claims needed to finish login in this browser's expiring challenge.
+proc ::ttrek::web::user::google_email_challenge {config row identity} {
+    set store [dict get $config -store]
+    if {![dict get $config -config google_enabled] || ![property $store verification_emails_enabled]} {
+        fail 403 "Email verification is required for this Google account."
+    }
+    set address [email [::oauth2::core::claim_string [dict get $identity claims] email]]
+    set key [email_key $store $address]
+    set code [verification_code]
+    set token [rotate $store $row google-verify $key $code]
+    set next [session $store $token]
+    set id [dict get $next id]
+    set data [dict create google_identity [seal $store $identity [list google-verify $id]]]
+    if {[dict get $row kind] eq "google-verify"} {dict set data expires [dict get $row expires]}
+    if {[::tsession::sql::update [dict get $store -sessions] $id $data] != 1} {fail 409 "Start Google sign-in again."}
+    dict create token $token view verify message {Verify your email to finish signing in with Google. Enter the code sent to your email.} \
+        debug_code $code delivery [list verify $address $code]
+}
+
+proc ::ttrek::web::user::pending_google_identity {store row} {
+    unseal $store [dict get $row google_identity] [list google-verify [dict get $row id]]
+}
+
 # Perform this only inside the account transaction, after the client verified JWT.
-proc ::ttrek::web::user::google_complete {config row identity intent uid} {
+proc ::ttrek::web::user::google_complete {config row identity intent uid {emailConfirmed 0}} {
     set store [dict get $config -store]
     if {[dict get $identity issuer] ne "https://accounts.google.com"} {fail 401 "Unexpected identity provider."}
     set id [google_identity $store [dict get $identity subject]]
@@ -128,17 +151,30 @@ proc ::ttrek::web::user::google_complete {config row identity intent uid} {
             if {$linked ne {} || [google_linked $store $uid]} {fail 409 "A Google account is already linked. Unlink it first."}
             save_user $store $user {}
             insert $store web_user_identities [dict create id $id uid $uid provider google created_at [clock seconds]]
-            return [rotate $store $row auth $uid {} [session_persistent $row]]
+            return [dict create token [rotate $store $row auth $uid {} [session_persistent $row]]]
         }
     } else {
         if {[authenticated $store $row] ne {}} {fail 409 "Sign out before switching accounts."}
+        set claims [dict get $identity claims]
+        set address [email [::oauth2::core::claim_string $claims email]]
+        if {$linked eq {} && [user_by_email $store $address] ne {}} {fail 409 "An account already uses this email. Sign in to that account and link Google from the account page."}
+        if {$emailConfirmed} {
+            if {![dict get $config -config google_enabled] || [dict get $identity linked_uid] ne [dict getdef $linked uid {}]} {
+                fail 409 "Google sign-in changed. Start again."
+            }
+        } elseif {[string match {*@gmail.com} $address] || [string trim [::oauth2::core::claim_string $claims hd {}]] ne {}} {
+            if {![::oauth2::core::value $claims email_verified BOOL false]} {fail 403 "Google must verify your email before sign-in."}
+        } else {
+            set pending [dict create issuer [dict get $identity issuer] subject [dict get $identity subject] linked_uid [dict getdef $linked uid {}]]
+            foreach name {email given_name family_name name} {
+                if {[dict exists $claims $name]} {dict set pending claims $name [dict get $claims $name]}
+            }
+            throttle $store [list google-verification-send [email_key $store $address]] [property $store account_limit]
+            return [google_email_challenge $config $row $pending]
+        }
         if {$linked ne {}} {
             set user [user_by_id $store [dict get $linked uid]]
         } else {
-            set claims [dict get $identity claims]
-            if {![::oauth2::core::value $claims email_verified BOOL false]} {fail 403 "Google must verify your email before registration."}
-            set address [email [::oauth2::core::claim_string $claims email]]
-            if {[user_by_email $store $address] ne {}} {fail 409 "An account already uses this email. Sign in to that account and link Google from the account page."}
             set uid user_[::ksuid::generate_ksuid]
             set user [dict create id $uid email_key [email_key $store $address] email [seal $store $address [list email $uid]] \
                 password {} verified 1 active 1 mfa_secret {} last_step -1 revision 0 created_at [clock seconds] username {}]
@@ -162,7 +198,7 @@ proc ::ttrek::web::user::google_complete {config row identity intent uid} {
     save_user $store $user $changes
     set token [rotate $store $row $kind $uid {} [session_persistent $row]]
     google_mark_session $store $token [clock seconds]
-    return $token
+    dict create token $token view [expr {$kind eq "auth" ? "account" : "two-factor"}] message {} debug_code {} delivery {}
 }
 # Keep password confirmation on its own authenticated page.
 proc ::ttrek::web::user::google_link {config request context params} {
@@ -217,11 +253,17 @@ proc ::ttrek::web::user::google_callback {config request context params} {
                 set user [require_user $store $row]
                 if {[dict get $user revision] != [dict get $flow data revision]} {fail 409 "Account changed. Start linking again."}
             }
-            set token [google_complete $config $row $identity $intent $uid]
-            if {$intent eq "login"} {notify_verified_identity $config $request $token}
+            set result [google_complete $config $row $identity $intent $uid]
+            set token [dict get $result token]
+            if {$intent eq "login" && [dict get $result view] ne "verify"} {notify_verified_identity $config $request $token}
         }
         set target [safe_return_to [dict get $identity return_to]]
         if {$target eq {}} {set target [dict get $config -account-home]}
+        if {[dict getdef $result view {}] eq "verify"} {
+            deliver_after_commit $config [dict get $result delivery]
+            dict set context return_to $target
+            return [form_response $config verify $token $context [dict create message [dict get $result message] debug_code [dict get $result debug_code]]]
+        }
         if {[dict get [session $store $token] kind] eq "two-factor"} {set target [dict get $config -prefix]/two-factor[return_query $target]}
         return [set_cookie $config [redirect $target] $token]
     } trap {WEB USER} {message opts} {

@@ -212,7 +212,7 @@ proc ::ttrek::web::user::form_error {config view token context fields message st
     }
     # Expired challenges must restart their flow instead of offering a dead form.
     if {$view eq "two-factor" && $kind ne "two-factor"} {set view login}
-    if {$view eq "verify" && $kind ni {verify verify-email}} {set view register}
+    if {$view eq "verify" && $kind ni {verify google-verify verify-email}} {set view register}
     if {$view eq "reset" && $kind ne "reset"} {set view forgot}
     if {$view eq "email-login/verify" && $kind ne "email-login"} {set view email-login}
     if {$row eq {}} {
