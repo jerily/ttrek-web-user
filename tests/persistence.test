@@ -68,6 +68,7 @@ test persistence-mfa {pending MFA retains the server-side choice but cannot issu
     set used [dict get [::ttrek::web::user::user_by_id $::authtest::store $uid] last_step]
     ::authtest::call POST /user/logout
 } -body {
+    ::authtest::call GET /user/login
     ::authtest::call POST /user/login [dict create email person@example.com password $::authtest::password stay_signed_in 1]
     set token [::authtest::token]
     set row [::ttrek::web::user::session $::authtest::store $token]

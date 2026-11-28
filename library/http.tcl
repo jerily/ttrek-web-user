@@ -321,6 +321,9 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
         }
         if {[dict get $result token] ne {}} {set token [dict get $result token]}
         deliver_after_commit $config [dict get $result delivery]
+        if {$view eq "logout"} {
+            return [set_cookie $config [redirect [dict get $config -prefix]/login 303] $token]
+        }
         if {$destination ne {} && $view in {login register verify two-factor email-login/verify} &&
             [authenticated $store [session $store $token]] ne {}} {
             return [set_cookie $config [redirect $destination] $token]

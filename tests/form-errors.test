@@ -169,7 +169,7 @@ test form-logout-csrf {a rejected logout keeps the account view and the session,
     ::authtest::call POST /user/logout {csrf wrong-token}
     ::formtest::check logout 403
     list [expr {[::authtest::me] ne {}}] [::authtest::call POST /user/logout] [::authtest::me]
-} -cleanup {::authtest::cleanup} -result {1 200 {}}
+} -cleanup {::authtest::cleanup} -result {1 303 {}}
 
 test form-captcha-limit {a CAPTCHA issuance limit returns a form with a reload link and keeps login unauthenticated} -setup {
     ::authtest::captcha_setup {registration_captcha false login_captcha_after 1 browse_limit 1}
