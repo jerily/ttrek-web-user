@@ -44,8 +44,8 @@ proc ::ttrek::web::user::return_query {target} {
     return ?return_to=[uri_component $target]
 }
 
-proc ::ttrek::web::user::redirect {location} {
-    set result [::ttrek::web::core::response 302 {}]
+proc ::ttrek::web::user::redirect {location {status 302}} {
+    set result [::ttrek::web::core::response $status {}]
     dict set result headers Location $location
     return $result
 }

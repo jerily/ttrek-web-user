@@ -17,6 +17,7 @@
   border-radius: 2rem; cursor: pointer; list-style: none; font-weight: 600;
 }
 .user-menu summary::-webkit-details-marker { display: none; }
+.user-menu summary:is(:hover, :focus-visible), .user-menu[open] summary { text-decoration: underline; text-underline-offset: .2em; }
 .user-menu summary::after { content: ''; width: .42rem; height: .42rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-.12rem) rotate(45deg); }
 .user-menu[open] summary::after { transform: translateY(.12rem) rotate(225deg); }
 .user-menu-avatar { display: grid; place-items: center; flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: #e7eae8; color: #263b32; font-size: .74rem; letter-spacing: .04em; }
@@ -30,8 +31,11 @@
   box-sizing: border-box; display: block; width: 100%; padding: .65rem .8rem; border: 0;
   border-radius: .45rem; color: inherit; background: transparent; font: inherit; text-align: start; cursor: pointer;
 }
-.user-menu .user-menu-panel > a:hover, .user-menu-panel button:hover { background: #f1f4f2; }
-.user-menu .user-menu-panel .user-menu-primary { text-align: center; background: #29332e; color: white; }
+.user-menu .user-menu-panel > a:is(:hover, :focus-visible), .user-menu-panel button:is(:hover, :focus-visible) { background: #f1f4f2; color: #222b26; }
+.user-menu .user-menu-panel .user-menu-primary { text-align: center; background: var(--user-menu-accent, #29332e); color: white; text-decoration: none; }
+.user-menu .user-menu-panel .user-menu-primary:is(:hover, :focus-visible) {
+  background: var(--user-menu-accent-hover, #405647); color: white; text-decoration: underline; text-underline-offset: .2em;
+}
 .user-menu-panel form { margin: .2rem 0 0; padding-top: .2rem; border-top: 1px solid #e4e6e5; }
 .user-menu-panel p { margin: .7rem 0 .15rem; text-align: center; font-size: .88rem; }
 .user-menu .user-menu-panel p a { display: inline; min-height: 0; text-decoration: underline; }

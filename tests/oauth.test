@@ -203,6 +203,7 @@ test google-mfa {Google login cannot bypass the local authenticator} -setup {::g
     set code [::ttrek::web::user::totp_code $::authtest::store $secret]
     set confirmed [::authtest::call POST /user/two-factor/setup [dict create operation confirm code $code]]
     ::authtest::call POST /user/logout
+    ::authtest::call GET /user/login
     set status [::authtest::call GET [::googletest::start]]
     set row [::ttrek::web::user::session $::authtest::store [::authtest::token]]
     list $begin $confirmed $status [dict get $row kind] [::ttrek::web::user::authenticated $::authtest::store $row] \

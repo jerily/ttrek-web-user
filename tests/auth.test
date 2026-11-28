@@ -159,9 +159,10 @@ test auth-1 {register verifies email, KSUID id, login rotates and logout revokes
         [expr {[dict get $stored email] ne "person@example.com"}] \
         [string match {$2b$12$*} [::ttrek::web::user::unseal $::authtest::store [dict get $stored password] [list password-hash $uid]]]]
     set token [::authtest::token]
-    lappend result [::authtest::call POST /user/logout] [expr {[::ttrek::web::user::session $::authtest::store $token] eq {}}]
+    lappend result [::authtest::call POST /user/logout] [dict get $::authtest::last headers Location] \
+        [expr {[::ttrek::web::user::session $::authtest::store $token] eq {}}]
     set result
-} -cleanup {::authtest::cleanup} -result {200 person@example.com 1 1 1 1 200 1}
+} -cleanup {::authtest::cleanup} -result {200 person@example.com 1 1 1 1 303 /user/login 1}
 test auth-2 {CSRF, origin, malformed form, expiry, and reset-only sessions} -setup {::authtest::setup} -body {
     ::authtest::register
     set result [list [::authtest::call POST /user/login {email person@example.com password nope csrf invalid}]]
@@ -219,6 +220,7 @@ test auth-mfa-retry {reusing the enrollment code redisplays the pending login fo
     set used [dict get [::ttrek::web::user::user_by_id $::authtest::store $uid] last_step]
     ::authtest::call POST /user/logout
     set suffix ?return_to=%2Fuser%2Fprofile
+    ::authtest::call GET /user/login$suffix
     ::authtest::call POST /user/login$suffix [dict create email person@example.com password $::authtest::password]
     set pending [::authtest::token]
     set pendingCsrf $::authtest::csrf
@@ -823,6 +825,7 @@ test auth-password-validation {current password, confirmation, policy, CSRF and 
     }
     lappend result [::authtest::call POST /user/change-password $fields {origin https://foreign.test}]
     ::authtest::call POST /user/logout
+    ::authtest::call GET /user/login
     lappend result [::authtest::call GET /user/change-password] [::authtest::call POST /user/change-password $fields]
     ::authtest::call POST /user/forgot {email person@example.com}
     lappend result [::authtest::call POST /user/change-password $fields]
