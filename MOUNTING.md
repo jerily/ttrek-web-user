@@ -155,7 +155,7 @@ All policy values are validated and captured in the store:
 | `require_https_origin` | true | Require HTTPS for the configured origin. |
 | `allow_loopback_origin` | false | Accept a matching loopback request host and port for CSRF checks. |
 | `allow_oauth_http` | false | Permit HTTP in the OAuth client. |
-| `show_verification_codes` | false | Display diagnostic codes on account forms outside `ENV=PROD`. |
+| `show_verification_codes` | false | Display diagnostic codes on account forms. In `ENV=PROD`, also requires `TTREK_WEB_USER_ALLOW_PROD_VERIFICATION_CODES=1`. |
 | `require_email_delivery` | true | Require delivery for email sign-in and mandatory email verification. |
 | `aws_email_enabled` | true | Use SES or SQS when email is enabled. |
 | `registration_captcha` | false | Require an image CAPTCHA on registration, password recovery, and email-code requests. |
@@ -366,7 +366,7 @@ address exists. There is no durable outbox or application retry worker. Monitor
 failures; a user can repeat registration/recovery to request a fresh code.
 When delivery is disabled, PROD has no code delivery path by default.
 
-`show_verification_codes` enables verification, recovery and current authenticator codes in forms. With `ENV=PROD`, enabling this setting logs a warning and the codes stay hidden. By default they are hidden; expiry, replay and CSRF checks apply in both modes.
+`show_verification_codes` enables verification, recovery and current authenticator codes in forms. With `ENV=PROD`, enabling this setting without `TTREK_WEB_USER_ALLOW_PROD_VERIFICATION_CODES=1` raises a configuration error. By default they are hidden; expiry, replay and CSRF checks apply in both modes.
 Reset codes must be entered in the browser that requested them. QR/manual setup
 secrets appear during authenticator enrollment in both environments.
 
