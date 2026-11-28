@@ -33,7 +33,14 @@ with the site's tenant-bound MAC. Tokens are discarded after verification.
 Pending state/nonce/PKCE transactions use SQL and the site's persistent AEAD key.
 All workers must share these keys and the database.
 
-New identities may register with a verified Google email. Their password field
+A verified `@gmail.com` address
+or a verified address with a nonempty signed `hd` (hosted domain) claim can proceed
+directly. For other addresses, each Google sign-in prompts for a browser-bound
+email code before creating an account or signing in. The code uses the registration
+verification form and delivery policy, independently of passwordless email login.
+Local MFA still applies after the email check.
+
+New identities register with a verified email. Their password field
 is empty, which explicitly means password login is disabled. Existing accounts
 are **never automatically linked by email**. Sign into the existing account and
 choose “Link Google account” on the account page. This opens the authenticated
