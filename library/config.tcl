@@ -1,4 +1,5 @@
 # Public configuration and navigation helpers, without account services.
+package require ttrek-web-core 0.2.3
 namespace eval ::ttrek::web::user {}
 
 proc ::ttrek::web::user::access_config {groups permissions} {
@@ -34,18 +35,8 @@ proc ::ttrek::web::user::email {value} {
     return $value
 }
 
-# Decode form text with strict percent and UTF-8 validation.
-proc ::ttrek::web::user::decode {value} {
-    package require ttrek-web-core 0.2.3
-    try {
-        ::ttrek::web::core::decode $value
-    } trap {WEB CORE} {message options} {
-        fail [lindex [dict get $options -errorcode] 2] $message
-    }
-}
-
 # Return a structured account HTTP error.
 proc ::ttrek::web::user::fail {status message} {return -code error -errorcode [list WEB USER $status] $message}
 
 source [file join [file dirname [info script]] navigation.tcl]
-package provide ttrek-web-user::config 1.1
+package provide ttrek-web-user::config 2.0

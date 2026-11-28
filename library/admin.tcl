@@ -2,7 +2,7 @@
 proc ::ttrek::web::user::admin_query {request} {
     set result {page 1 sort last_login}
     if {[dict exists $request queryString] && [dict get $request queryString] ne {}} {
-        set query [form [dict create headers {content-type application/x-www-form-urlencoded} \
+        set query [::ttrek::web::core::form [dict create headers {content-type application/x-www-form-urlencoded} \
             body [dict get $request queryString]] 2048]
         dict for {key value} $query {
             if {$key ni {page sort}} {fail 400 "Unknown query parameter."}
@@ -142,16 +142,16 @@ proc ::ttrek::web::user::admin_users {config request context params} {
         dict set fields can_manage_users {BOOL 1}
         dict set fields admin_view {BOOL 1}
 
-        response 200 [render_template $config admin-users.html.jinja \
+        ::ttrek::web::core::response 200 [render_template $config admin-users.html.jinja \
             [::tjson::typed_to_json [list M $fields]]]
-    } trap {WEB USER} {message options} {
-        response [lindex [dict get $options -errorcode] 2] $message {text/plain; charset=utf-8}
+    } trap {WEB CORE} {message options} - trap {WEB USER} {message options} {
+        ::ttrek::web::core::response [lindex [dict get $options -errorcode] 2] $message {text/plain; charset=utf-8}
     }
 }
 
 proc ::ttrek::web::user::admin_stylesheet {request context params} {
     variable root
-    set result [response 200 [read_text [file join $root assets admin.css]] {text/css; charset=utf-8}]
+    set result [::ttrek::web::core::response 200 [::ttrek::web::core::read_text [file join $root assets admin.css]] {text/css; charset=utf-8}]
     dict set result headers cache-control {public, max-age=3600}
     return $result
 }

@@ -208,7 +208,7 @@ proc ::ttrek::web::user::google_start {config request context params} {
     set store [dict get $config -store]
     set token [cookie_token $config $request]
     try {
-        set fields [form $request [property $store form_max_bytes]]
+        set fields [::ttrek::web::core::form $request [property $store form_max_bytes]]
         set row [session $store $token]
         if {$row eq {} || ![dict exists $fields csrf] || ![csrf $config verify $request $context [dict get $fields csrf]]} {fail 403 "Invalid CSRF token. Reload the account page."}
         throttle $store [list google [peer $context]] [property $store post_limit]
@@ -227,9 +227,9 @@ proc ::ttrek::web::user::google_start {config request context params} {
         [dict get $config -google-store] put account_flow [::oauth2::core::digest [dict get $start state]] \
             [dict create intent $intent uid $uid browser [::oauth2::core::digest $token] revision [expr {$uid eq {} ? -1 : [dict get $user revision]}]] [expr {[clock seconds]+600}]
         return [redirect [dict get $start authorization_url]]
-    } trap {WEB USER} {message opts} {
-        return [response [lindex [dict get $opts -errorcode] 2] $message text/plain]
-    } on error {message opts} {return [response 400 {Google sign-in could not start. Reload the account page and try again.} text/plain]}
+    } trap {WEB CORE} {message opts} - trap {WEB USER} {message opts} {
+        return [::ttrek::web::core::response [lindex [dict get $opts -errorcode] 2] $message text/plain]
+    } on error {message opts} {return [::ttrek::web::core::response 400 {Google sign-in could not start. Reload the account page and try again.} text/plain]}
 }
 proc ::ttrek::web::user::google_callback {config request context params} {
     request_mutating
@@ -266,15 +266,15 @@ proc ::ttrek::web::user::google_callback {config request context params} {
         }
         if {[dict get [session $store $token] kind] eq "two-factor"} {set target [dict get $config -prefix]/two-factor[return_query $target]}
         return [set_cookie $config [redirect $target] $token]
-    } trap {WEB USER} {message opts} {
-        return [response [lindex [dict get $opts -errorcode] 2] $message text/plain]
-    } on error {message opts} {return [response 400 {Google sign-in was not completed. Return to the login page and try again.} text/plain]}
+    } trap {WEB CORE} {message opts} - trap {WEB USER} {message opts} {
+        return [::ttrek::web::core::response [lindex [dict get $opts -errorcode] 2] $message text/plain]
+    } on error {message opts} {return [::ttrek::web::core::response 400 {Google sign-in was not completed. Return to the login page and try again.} text/plain]}
 }
 proc ::ttrek::web::user::google_unlink {config request context params} {
     set store [dict get $config -store]
     set token [cookie_token $config $request]
     try {
-        set fields [form $request]; set row [session $store $token]
+        set fields [::ttrek::web::core::form $request]; set row [session $store $token]
         if {$row eq {} || ![dict exists $fields csrf] || ![csrf $config verify $request $context [dict get $fields csrf]]} {fail 403 "Invalid CSRF token."}
         throttle $store [list google-unlink [peer $context]] [property $store post_limit]
         db_transaction [dict get $store -connection] {
@@ -289,5 +289,5 @@ proc ::ttrek::web::user::google_unlink {config request context params} {
             set token [new_session $store auth $uid {} [session_persistent $row]]
         }
         return [set_cookie $config [redirect [dict get $config -account-home]] $token]
-    } trap {WEB USER} {message opts} {return [response [lindex [dict get $opts -errorcode] 2] $message text/plain]}
+    } trap {WEB CORE} {message opts} - trap {WEB USER} {message opts} {return [::ttrek::web::core::response [lindex [dict get $opts -errorcode] 2] $message text/plain]}
 }

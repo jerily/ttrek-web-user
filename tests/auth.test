@@ -362,11 +362,11 @@ test auth-10 {form parsing rejects duplicates and invalid UTF-8, accepts Lambda 
     set result {}
     foreach body {a=1&a=2 a=%FF a=%00 a=%ZZ} {
         dict set req body $body
-        lappend result [catch {::ttrek::web::user::form $req}]
+        lappend result [catch {::ttrek::web::core::form $req}]
     }
     dict set req body [binary encode base64 {code=abc&password=with+spaces}]
     dict set req isBase64Encoded true
-    lappend result [::ttrek::web::user::form $req]
+    lappend result [::ttrek::web::core::form $req]
     set result
 } -result {1 1 1 1 {code abc password {with spaces}}}
 test auth-11 {bcrypt input boundaries and unmodified Tink API} -setup {::authtest::setup} -body {
