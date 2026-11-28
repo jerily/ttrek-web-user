@@ -316,16 +316,24 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
                 }
             }
         }
-        # Attempt counts commit independently, including unsuccessful checks.
-        if {$view eq "email-login/verify" || ($view eq "verify" && [verification_signs_in $config])} {
-            # Bound guesses across the challenge's entire lifetime, even across
-            # rate-limit window boundaries. Failed attempts do not roll back.
-            set limit [tag $store [dict get $row id] email-login-attempts]
-            if {[increment_limit $store $limit [dict get $row expires]] > [property $store challenge_limit]} {
-                fail 429 "Too many attempts. Request a new sign-in code."
-            }
-        } elseif {$challenge || ($view eq "two-factor/setup" && [dict get $fields operation] eq "confirm")} {
+        # Charge each OTP submission before the transaction so a failed check cannot roll it back.
+        set setupConfirm [expr {$view eq "two-factor/setup" && [dict get $fields operation] eq "confirm"}]
+        if {$challenge || $setupConfirm} {
             throttle $store [list challenge [dict get $row id]] [property $store challenge_limit]
+        }
+        if {$challenge || $setupConfirm || $view eq "two-factor/disable"} {
+            # Keep the existing key for in-flight email challenges. Enrollment
+            # can issue a new secret within the same authenticated session.
+            set purpose email-login-attempts
+            if {$setupConfirm} {
+                set purpose [list setup-attempts [dict get $row pending_secret]]
+            } elseif {$view eq "two-factor/disable"} {
+                set purpose disable-attempts
+            }
+            set limit [tag $store [dict get $row id] $purpose]
+            if {[increment_limit $store $limit [dict get $row expires]] > [property $store challenge_limit]} {
+                fail 429 "Too many attempts. Start a new challenge."
+            }
         }
         if {[captcha_required $config $view $context] && ![check_form_captcha $config $view $row $fields]} {
             return [form_response $config $view $token $context \
@@ -339,6 +347,9 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
         db_transaction [dict get $store -connection] {
             set fresh [session $store $token]
             if {$fresh eq {}} {fail 401 "Session expired. Reload the form."}
+            if {$setupConfirm && [dict get $fresh pending_secret] ne [dict get $row pending_secret]} {
+                fail 409 "Authenticator setup changed. Reload the form."
+            }
             set passwordCheck [expr {$view eq "login"}]
             set result [{*}$handler $config $fresh $fields]
             if {$view eq "verify" && [dict get $result view] eq "login"} {

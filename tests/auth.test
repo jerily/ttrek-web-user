@@ -253,23 +253,38 @@ test auth-mfa-retry {reusing the enrollment code redisplays the pending login fo
     ::authtest::cleanup
 } -result {401 {text/html; charset=utf-8} 1 1 0 1 1 two-factor 1 302 /user/profile 1 {}}
 
-test auth-mfa-retry-limit {redisplaying or reloading the authenticator form cannot reset its attempt limit} -setup {
-    ::authtest::setup LOCAL {bcrypt_cost 4 challenge_limit 2}
+test auth-mfa-retry-limit {a challenge stays exhausted across throttle windows and a fresh challenge can succeed} -setup {
+    ::authtest::setup LOCAL {bcrypt_cost 4 challenge_limit 2 throttle_window 1}
     ::authtest::register
     ::authtest::login
-    ::authtest::setup_mfa
+    set secret [::authtest::setup_mfa]
     ::authtest::call POST /user/logout
     ::authtest::login
 } -body {
+    set ::authtest::now [clock seconds]
+    rename ::clock ::authtest::real_clock
+    proc ::clock {args} {
+        if {$args eq "seconds"} {return $::authtest::now}
+        tailcall ::authtest::real_clock {*}$args
+    }
     set result {}
     foreach attempt {1 2} {
         lappend result [::authtest::call POST /user/two-factor {code invalid}] \
             [string match {*<form method="post" action="/user/two-factor">*} [dict get $::authtest::last body]]
+        incr ::authtest::now
         ::authtest::call GET /user/two-factor
     }
-    lappend result [::authtest::call POST /user/two-factor {code invalid}] [expr {[::authtest::me] eq {}}]
+    incr ::authtest::now 30
+    set code [::tmfa::get_hotp $secret [expr {$::authtest::now / 30}] 6 SHA1]
+    lappend result [::authtest::call POST /user/two-factor [dict create code $code]] [expr {[::authtest::me] eq {}}]
+    ::authtest::login
+    lappend result [::authtest::call POST /user/two-factor [dict create code $code]] [expr {[::authtest::me] ne {}}]
     set result
-} -cleanup {::authtest::cleanup} -result {401 1 401 1 429 1}
+} -cleanup {
+    rename ::clock {}
+    rename ::authtest::real_clock ::clock
+    ::authtest::cleanup
+} -result {401 1 401 1 429 1 200 1}
 
 test auth-5 {PROD never exposes codes, cookie is Secure, anonymous reset has same response} -constraints postgres -setup {::authtest::setup PROD} -body {
     ::authtest::register
