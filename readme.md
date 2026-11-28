@@ -152,7 +152,7 @@ the SDK's retry policy; queued delivery needs a host-provided consumer and retry
 schedule. Operators must monitor delivery failures. Recovery codes must be entered
 in the requesting browser and are never put in URLs or logs.
 
-The host policy `show_verification_codes` enables development codes in returned forms and defaults to false.
+The host policy `show_verification_codes` enables development codes in returned forms and defaults to false. With `ENV=PROD`, enabling it logs a warning and the codes stay hidden.
 The local display does not relax verification, expiry or replay rules. QR/manual
 setup secrets necessarily appear during enrollment in both environments.
 

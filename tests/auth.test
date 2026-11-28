@@ -692,9 +692,11 @@ test auth-store-policy {configured SQLite also works in PROD} -setup {
     set result [list [dict get $::authtest::store -sessions dialect]]
     set ::env(ENV) PROD
     set store [::ttrek::web::user::create -connection $::authtest::db -config [dict get $::authtest::store -config]]
-    lappend result [dict get $store -sessions dialect]
+    lappend result [dict get $store -sessions dialect] [::ttrek::web::user::property $store show_verification_codes]
     set result
-} -cleanup {set ::env(ENV) LOCAL; ::authtest::cleanup} -result {sqlite sqlite}
+} -cleanup {set ::env(ENV) LOCAL; ::authtest::cleanup} -result {sqlite sqlite 0} \
+    -errorOutput {ttrek-web-user: warning: ignoring show_verification_codes in ENV=PROD
+}
 
 test account-explicit-policy {account policy works without ENV and requires a transport when configured} -setup {
     ::authtest::setup LOCAL {bcrypt_cost 4}
