@@ -55,11 +55,10 @@ a unique lowercase public handle. Both default to false; email remains the login
 identifier. See [WIDGETS.md](WIDGETS.md) for
 the callback API and host wiring.
 
-`email_verification_required` defaults to true. Set it false to activate new
-accounts immediately while keeping email ownership unverified. The independent
-`verification_emails_enabled` flag controls optional confirmation messages;
-recovery and security notices retain their own delivery path. Required verification
-with `require_email_delivery true` needs both verification messages and the mount's `email_enabled` switch.
+New password registrations require email confirmation before activation.
+`verification_emails_enabled` controls confirmation messages independently of
+recovery and security notices. With `require_email_delivery true`, both
+`verification_emails_enabled` and the mount's `email_enabled` must be enabled.
 
 ## Flows
 

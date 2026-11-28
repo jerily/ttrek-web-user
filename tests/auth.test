@@ -119,6 +119,17 @@ proc ::authtest::register {} {
     if {[call POST /user/verify [dict create code $code]] != 200} {error $::authtest::last}
     return $code
 }
+# Seed an active account created before registration required email confirmation.
+proc ::authtest::legacy_unverified_user {} {
+    variable store
+    variable password
+    set uid user_[::ksuid::generate_ksuid]
+    set address person@example.com
+    set hash [::ttrek::web::user::password_hash $password [dict get $store -config]]
+    ::ttrek::web::user::insert_account $store [dict create id $uid username {} active 1 verified 0 \
+        email_key [::ttrek::web::user::email_key $store $address] email [::ttrek::web::user::seal $store $address [list email $uid]] \
+        password [::ttrek::web::user::seal $store $hash [list password-hash $uid]] mfa_secret {} last_step -1 revision 0 created_at [clock seconds]]
+}
 # Provide the login test fixture.
 proc ::authtest::login {} {
     call GET /user/login

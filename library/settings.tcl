@@ -11,7 +11,7 @@ proc ::ttrek::web::user::settings {config} {
         secure_cookies true require_https_origin true allow_oauth_http false allow_loopback_origin false
         show_verification_codes false require_email_delivery true aws_email_enabled true
         bcrypt_cost 12 password_min_length 15 collect_names false collect_display_name false collect_username false
-        email_verification_required true verification_emails_enabled true resend_cooldown 60
+        verification_emails_enabled true resend_cooldown 60
         registration_captcha false registration_honeypot false captcha_ttl 300 captcha_length 6 captcha_letters true
         login_captcha_after 3 login_captcha_window 900
         totp_digits 6 totp_period 30 totp_algorithm SHA1 totp_window 1
@@ -22,7 +22,7 @@ proc ::ttrek::web::user::settings {config} {
     if {![string is boolean -strict [dict get $config collect_names]]} {error "collect_names must be a boolean"}
     dict set config collect_names [expr {!![dict get $config collect_names]}]
     foreach key {secure_cookies require_https_origin allow_oauth_http allow_loopback_origin show_verification_codes
-                 require_email_delivery aws_email_enabled collect_display_name collect_username registration_captcha registration_honeypot captcha_letters email_verification_required verification_emails_enabled} {
+                 require_email_delivery aws_email_enabled collect_display_name collect_username registration_captcha registration_honeypot captcha_letters verification_emails_enabled} {
         if {![string is boolean -strict [dict get $config $key]]} {error "$key must be a boolean"}
         dict set config $key [expr {!![dict get $config $key]}]
     }

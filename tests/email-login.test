@@ -10,12 +10,8 @@ proc ::emaillogintest::setup {{policy {}}} {
     set ::authtest::delivered {}
 }
 proc ::emaillogintest::setup_unverified {{policy {}}} {
-    ::authtest::setup LOCAL [dict merge {bcrypt_cost 4 email_verification_required false} $policy] {email_login_enabled true}
-    ::authtest::call GET /user/register
-    if {[::authtest::call POST /user/register [dict create email person@example.com password $::authtest::password]] != 200} {
-        error $::authtest::last
-    }
-    set ::authtest::delivered {}
+    ::authtest::setup LOCAL [dict merge {bcrypt_cost 4} $policy] {email_login_enabled true}
+    ::authtest::legacy_unverified_user
 }
 proc ::emaillogintest::start {{address person@example.com} {query {}} {persistent 0}} {
     ::authtest::call GET /user/email-login$query
