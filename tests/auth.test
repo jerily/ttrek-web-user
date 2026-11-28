@@ -701,17 +701,30 @@ test auth-28 {registration, login and recovery share the salted email lookup} -s
         [::authtest::call POST /user/forgot {email person@example.com}] $::authtest::delivered
     set result
 } -cleanup {::authtest::cleanup} -result {200 1 200 1 200 {reset person@example.com} 401 200 {}}
-test auth-store-policy {configured SQLite also works in PROD} -setup {
+test auth-store-policy {production store creation requires an explicit opt-in for diagnostic codes} -setup {
+    set savedOptIn [array get ::env TTREK_WEB_USER_ALLOW_PROD_VERIFICATION_CODES]
+    unset -nocomplain ::env(TTREK_WEB_USER_ALLOW_PROD_VERIFICATION_CODES)
     ::authtest::setup LOCAL {bcrypt_cost 5}
 } -body {
     set result [list [dict get $::authtest::store -sessions dialect]]
     set ::env(ENV) PROD
-    set store [::ttrek::web::user::create -connection $::authtest::db -config [dict get $::authtest::store -config]]
+    set policy [dict get $::authtest::store -config]
+    foreach optIn {{} 0} {
+        if {$optIn ne {}} {set ::env(TTREK_WEB_USER_ALLOW_PROD_VERIFICATION_CODES) $optIn}
+        lappend result [catch {::ttrek::web::user::create -connection $::authtest::db -config $policy} message] $message
+    }
+    set ::env(TTREK_WEB_USER_ALLOW_PROD_VERIFICATION_CODES) 1
+    set store [::ttrek::web::user::create -connection $::authtest::db -config $policy]
     lappend result [dict get $store -sessions dialect] [::ttrek::web::user::property $store show_verification_codes]
+    lappend result [dict get [::ttrek::web::user::settings {show_verification_codes false}] show_verification_codes]
     set result
-} -cleanup {set ::env(ENV) LOCAL; ::authtest::cleanup} -result {sqlite sqlite 0} \
-    -errorOutput {ttrek-web-user: warning: ignoring show_verification_codes in ENV=PROD
-}
+} -cleanup {
+    unset -nocomplain ::env(TTREK_WEB_USER_ALLOW_PROD_VERIFICATION_CODES)
+    array set ::env $savedOptIn
+    set ::env(ENV) LOCAL
+    ::authtest::cleanup
+} -result [list sqlite 1 {show_verification_codes requires TTREK_WEB_USER_ALLOW_PROD_VERIFICATION_CODES=1 in ENV=PROD} \
+    1 {show_verification_codes requires TTREK_WEB_USER_ALLOW_PROD_VERIFICATION_CODES=1 in ENV=PROD} sqlite 1 0]
 
 test account-explicit-policy {account policy works without ENV and requires a transport when configured} -setup {
     ::authtest::setup LOCAL {bcrypt_cost 4}
