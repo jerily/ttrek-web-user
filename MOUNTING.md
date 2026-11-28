@@ -171,7 +171,7 @@ All policy values are validated and captured in the store:
 | `persistent_session_ttl` | 2592000 | Authenticated lifetime in seconds when “Stay signed in” is selected (30 days by default; 1–2592000 and at least `session_ttl`). |
 | `cleanup_grace_period` | 3600 | Keep expired records for this many additional seconds before scheduled deletion (0–2592000). Does not extend validity. |
 | `throttle_window` | 900 | Persistent rate-limit window in seconds. |
-| `browse_limit`, `post_limit`, `account_limit`, `challenge_limit` | 120, 60, 10, 5 | Maximum attempts in that window. |
+| `browse_limit`, `post_limit`, `account_limit`, `challenge_limit` | 120, 60, 10, 5 | Browse, post and account limits apply per window. Each OTP challenge also has a lifetime budget of `challenge_limit` submissions. |
 | `form_max_bytes` | 32768 | Maximum encoded form size. |
 
 `password_min_length` accepts 6–72 characters; ttrek-web-user defaults to 15.
