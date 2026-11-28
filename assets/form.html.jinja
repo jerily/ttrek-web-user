@@ -1,5 +1,7 @@
 {% extends "page.html.jinja" %}
 {% block body %}
+{% if view != "account" %}<link rel="stylesheet" href="{{ assets }}/account.css">
+<script type="module" src="{{ assets }}/account.js"></script>{% endif %}
 {% if use_form_details %}<style nonce="{{ form_style_nonce }}">
 .account-context {
   position: absolute;
@@ -83,7 +85,7 @@
 </label>
 {% endif %}
 {% if view == "verify" or view == "reset" or view == "two-factor" or view == "two-factor/disable" or view == "email-login/verify" %}
-<label>Code <input name="code"{% if view == "verify" or view == "reset" or view == "email-login/verify" %} inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6"{% endif %} autocomplete="one-time-code" required></label>
+<label>Code <input name="code"{% if view == "verify" or view == "reset" or view == "email-login/verify" %} inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6"{% endif %} autocomplete="one-time-code" autofocus required></label>
 {% endif %}
 {% if view == "verify" and username_conflict %}
 <label>Choose another username <input name="username" value="{{ username }}" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z][A-Za-z0-9_]{2,31}" required></label>
@@ -93,7 +95,7 @@
 {% if qr %}
 <p>Scan this QR code with your authenticator app, then enter its current {{ totp_digits }} digit code.</p>
 <div class="qr">{{ qr | safe }}</div><p>Manual setup key: <code>{{ secret }}</code></p>
-<input name="operation" type="hidden" value="confirm"><label>Authenticator code <input name="code" inputmode="numeric" pattern="[0-9]{{ '{' }}{{ totp_digits }}{{ '}' }}" autocomplete="one-time-code" required></label>
+<input name="operation" type="hidden" value="confirm"><label>Authenticator code <input name="code" inputmode="numeric" pattern="[0-9]{{ '{' }}{{ totp_digits }}{{ '}' }}" autocomplete="one-time-code" autofocus required></label>
 {% else %}
 <input name="operation" type="hidden" value="begin">{% if password_enabled %}<p>Confirm your password to set up an authenticator.</p><label>Password <input name="password" type="password" autocomplete="current-password" required></label>{% endif %}
 {% endif %}

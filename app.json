@@ -12,6 +12,11 @@
   "widgets": {
     "namespace": "user",
     "elements": {
+      "menu": {
+        "template": "menu.html.jinja",
+        "properties": {"identity": {"type": "string", "default": "auto"}},
+        "prepare": ["::ttrek::web::user::menu_fields", {"bind": "config"}]
+      },
       "account_actions": {
         "template": "account-actions.html.jinja",
         "access": {"signedIn": true},
@@ -107,6 +112,21 @@
       "methods": ["GET"], "path": "/admin/users",
       "access": {"permission": "users.manage"},
       "handler": ["::ttrek::web::user::admin_users", {"bind": "config"}]
+    },
+    {
+      "id": "menu", "summary": "Render the current visitor's account menu.",
+      "methods": ["GET"], "path": "/menu",
+      "handler": ["::ttrek::web::user::menu_fragment", {"bind": "config"}]
+    },
+    {
+      "id": "account.stylesheet", "summary": "Serve account control styles.",
+      "methods": ["GET"], "path": "/_assets/account.css",
+      "handler": ["::ttrek::web::user::account_asset", "account.css", "text/css"]
+    },
+    {
+      "id": "account.script", "summary": "Enhance account controls.",
+      "methods": ["GET"], "path": "/_assets/account.js",
+      "handler": ["::ttrek::web::user::account_asset", "account.js", "text/javascript"]
     },
     {
       "id": "admin.stylesheet", "summary": "Serve the user directory's stylesheet.",
