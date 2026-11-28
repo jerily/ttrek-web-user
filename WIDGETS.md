@@ -1,6 +1,6 @@
 # Sharing widgets between packages
 
-The account package exports two widgets in its installed `app.json` for pages
+The account package exports three widgets in its installed `app.json` for pages
 using `ttrek-web-widgets`. Select `user/account_actions` for the signed-in
 member's account links and sign-out form. Select `user/profile_card` with a
 required `user_id` to display the member's public name and handle. Both use the
@@ -14,6 +14,17 @@ return [render dashboard.jinja {} -widgets $plan]
 The account page and `user/account_actions` share `account-actions.html.jinja`.
 The registered profile uses `profile-card.html.jinja`. A page can include
 `widgets.jinja` and place the profile with `{{ widget("author") }}`.
+
+## Account menu
+
+Place `user/menu` in a header for guests and signed-in members. Guests get sign-in and registration links that return to the current page. Members get an initials badge, the configured account home and a session-bound sign-out form. The disclosure works with a keyboard, pointer or touch.
+
+```tcl
+set plan [widget collect {user/menu {identity first_name} account}]
+return [render home.jinja {} -widgets $plan]
+```
+
+Place `{{ widget("account") }}` where the header includes `widgets.jinja`. The `identity` property accepts `auto`, `first_name`, `display_name`, `username` or `email`. Auto checks the enabled name fields in that order, then masks the email local part. A missing or disabled explicit field also falls back to masked email. Native layouts outside the widget registry can use a fallback account link inside `<span data-user-menu-src="/user/menu">`, with the mount's `_assets/account.css` and `_assets/account.js` module.
 
 ## Named callback slots
 

@@ -20,7 +20,7 @@ proc ::ttrek::web::user::profile_card {config properties request context} {
 # The account page and embedded controls use the same session, grants and flags.
 proc ::ttrek::web::user::account_action_fields {config user public grants csrf returnQuery} {
     set store [dict get $config -store]
-    set fields [text_fields [dict create prefix [dict get $config -prefix] csrf $csrf return_query $returnQuery \
+    set fields [text_fields [dict create assets [dict get $config -config assets_url] prefix [dict get $config -prefix] csrf $csrf return_query $returnQuery \
         email [dict getdef $public email {}] display_name [dict getdef $public display_name {}] username [dict getdef $public username {}]]]
     dict set fields email_verified [list BOOL [dict getdef $public email_verified 0]]
     dict set fields mfa_enabled [list BOOL [dict getdef $public mfa_enabled 0]]
@@ -47,4 +47,58 @@ proc ::ttrek::web::user::widget_access {config rule request context} {
         return [authorize_permission $config [dict get $rule permission] $request $context widget {}]
     }
     authorize $config $request $context widget {}
+}
+
+# Choose the signed-in label using the profile fields enabled on this mount.
+proc ::ttrek::web::user::menu_identity {store user identity} {
+    if {$identity ni {auto first_name display_name username email}} {error "Unknown account menu identity"}
+    foreach {key policy} {first_name collect_names display_name collect_display_name username collect_username} {
+        if {$identity ni [list auto $key] || ![property $store $policy]} continue
+        set label [dict getdef $user $key {}]
+        if {$key eq "display_name" && ($label eq "Member" || $label eq [dict getdef $user first_name {}])} {
+            # public_user supplies a fallback; only use a configured display name here.
+            set label [dict get [profile_names $store [dict get $user id]] display_name]
+        }
+        if {$label eq {}} continue
+        set words [regexp -all -inline {\S+} $label]
+        if {$key eq "first_name" && [dict getdef $user last_name {}] ne {}} {lappend words [dict get $user last_name]}
+        set initials [string index [lindex $words 0] 0]
+        if {[llength $words] > 1} {append initials [string index [lindex $words end] 0]}
+        return [list $label [string toupper $initials]]
+    }
+    set email [dict get $user email]
+    set initial [string index $email 0]
+    return [list "$initial•••@[lindex [split $email @] end]" [string toupper $initial]]
+}
+
+proc ::ttrek::web::user::menu_fields {config properties request context} {
+    set user [current_user $config $request $context]
+    set fields [text_fields [dict create prefix [dict get $config -prefix] assets [dict get $config -config assets_url] \
+        account_home [dict get $config -account-home]]]
+    dict set fields signed_in [list BOOL [expr {$user ne {}}]]
+    if {$user ne {}} {
+        lassign [menu_identity [dict get $config -store] $user [dict getdef $properties identity auto]] label initials
+        dict set fields label [list S $label]
+        dict set fields initials [list S $initials]
+        dict set fields csrf [list S [csrf_token $config [cookie_token $config $request]]]
+    } else {
+        set target [expr {[dict exists $request path] ? [request_target $request] : {}}]
+        dict set fields return_query [list S [return_query $target]]
+    }
+    return $fields
+}
+
+# Native layouts can request the same fragment as a registered widget.
+proc ::ttrek::web::user::menu_fragment {config request context params} {
+    set target [requested_return_to $request]
+    set fields [menu_fields $config {} [dict replace $request path $target queryString {}] $context]
+    set json [::tjson::typed_to_json [list M [dict create widget_data [list M $fields]]]]
+    ::ttrek::web::core::response 200 [render_template $config menu.html.jinja $json]
+}
+
+proc ::ttrek::web::user::account_asset {name mime request context params} {
+    variable root
+    set result [::ttrek::web::core::response 200 [::ttrek::web::core::read_text [file join $root assets $name]] "$mime; charset=utf-8"]
+    dict set result headers cache-control {public, max-age=3600}
+    return $result
 }
