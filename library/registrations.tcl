@@ -36,9 +36,9 @@ proc ::ttrek::web::user::insert_account {store values} {
 }
 
 # Copy the selected registration's credentials into a newly activated account.
-proc ::ttrek::web::user::activate_registration {store pending verified} {
+proc ::ttrek::web::user::activate_registration {store pending} {
     set uid [dict get $pending id]
-    set values [dict create id $uid active 1 verified $verified mfa_secret {} last_step -1 revision 0]
+    set values [dict create id $uid active 1 verified 1 mfa_secret {} last_step -1 revision 0]
     foreach key {email_key email password username created_at} {dict set values $key [dict get $pending $key]}
     insert_account $store $values
     if {[dict get $pending first_name] ne {} || [dict get $pending display_name] ne {}} {
@@ -54,7 +54,7 @@ proc ::ttrek::web::user::activate_registration {store pending verified} {
     return $uid
 }
 
-# Save an independent registration, or activate it immediately under site policy.
+# Save an independent registration pending email confirmation.
 proc ::ttrek::web::user::action_register {config row fields} {
     set store [dict get $config -store]
     set names [name_fields $store $fields]
@@ -63,10 +63,9 @@ proc ::ttrek::web::user::action_register {config row fields} {
     set address [email [dict get $fields email]]
     set hash [password_hash [dict get $fields password] [dict get $store -config]]
     set emailKey [email_key $store $address]
-    set required [property $store email_verification_required]
     set send [expr {[property $store verification_emails_enabled] &&
         ([dict get $config -config email_enabled] || [property $store show_verification_codes])}]
-    set result [dict create message {} debug_code {} delivery {} token {} view login]
+    set result [dict create view verify message {If registration is available, use the verification code sent to your email.} debug_code {} delivery {}]
     set uid {}
     set code [verification_code]
     if {[one $store web_user_users [dict create email_key $emailKey]] eq {}} {
@@ -77,27 +76,11 @@ proc ::ttrek::web::user::action_register {config row fields} {
         dict for {key value} $names {
             dict set pending $key [expr {$value eq {} ? {} : [seal $store $value [list profile $uid $key]]}]
         }
-        if {$required} {
-            insert $store web_user_registrations $pending
-        } else {
-            activate_registration $store $pending 0
-        }
-        if {$required || $send} {
-            if {$send} {dict set result delivery [list verify $address $code]}
-            dict set result debug_code $code
-        }
+        insert $store web_user_registrations $pending
+        if {$send} {dict set result delivery [list verify $address $code]}
+        dict set result debug_code $code
     }
-    if {$required || $send} {
-        set kind [expr {$required ? "verify" : "verify-email"}]
-        dict set result token [rotate $store $row $kind $uid $code]
-        dict set result view verify
-        dict set result message [expr {$required ?
-            "If registration is available, use the verification code sent to your email." :
-            "If registration is available, you can sign in now. You can also confirm your email with the code sent to you."}]
-    } else {
-        dict set result token [rotate $store $row anon]
-        dict set result message {If registration is available, you can now sign in.}
-    }
+    dict set result token [rotate $store $row verify $uid $code]
     return $result
 }
 
@@ -118,7 +101,7 @@ proc ::ttrek::web::user::action_verify {config row fields} {
         if {[property $store collect_username] && [dict exists $fields username]} {
             dict set pending username [username_field $store $fields]
         }
-        activate_registration $store $pending 1
+        activate_registration $store $pending
         # Activation revoked every pending session for this registration.
         set row {}
     }

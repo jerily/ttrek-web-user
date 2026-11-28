@@ -14,7 +14,7 @@ proc ::mailtest::setup {} {
     variable calls {}
     variable fail 0
     variable config [dict create -prefix /members \
-        -store [dict create -config {require_email_delivery true aws_email_enabled true code_ttl 900 email_verification_required true verification_emails_enabled true}] \
+        -store [dict create -config {require_email_delivery true aws_email_enabled true code_ttl 900 verification_emails_enabled true}] \
         -config {email_enabled true email_from sender@example.com email_region us-east-1 title Garden origin https://garden.test}]
     rename ::aws::ses::create ::mailtest::real_create
     # Provide the create test fixture.
@@ -80,7 +80,7 @@ test email-2 {disabled delivery and LOCAL never create an SES client} -setup {::
     dict set config -config email_enabled false
     dict set config -config email_region {}
     dict set config -config email_from {}
-    dict set config -store -config email_verification_required false
+    dict set config -store -config require_email_delivery false
     ::ttrek::web::user::validate_email_config $config
     ::ttrek::web::user::deliver $config reset person@example.com 012345
     dict set config -config email_enabled true
@@ -122,7 +122,7 @@ test email-5 {the enable flag gates direct SES delivery} -setup {::mailtest::set
 
 test email-6 {disabling verification messages preserves recovery and security notifications} -setup {::mailtest::setup} -body {
     set config $::mailtest::config
-    dict set config -store -config email_verification_required false
+    dict set config -store -config require_email_delivery false
     dict set config -store -config verification_emails_enabled false
     ::ttrek::web::user::validate_email_config $config
     foreach purpose {verify reset password-changed} {::ttrek::web::user::deliver $config $purpose person@example.com 123456}

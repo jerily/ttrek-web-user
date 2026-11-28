@@ -17,14 +17,12 @@ proc ::ttrek::web::user::validate_email_config {config} {
         [property $store require_email_delivery] && ![dict get $settings email_enabled]} {
         error "Email sign-in needs email_enabled when require_email_delivery is enabled"
     }
-    if {[property $store require_email_delivery] && [property $store email_verification_required] &&
+    if {[property $store require_email_delivery] &&
         (![dict get $settings email_enabled] || ![property $store verification_emails_enabled])} {
         error "Required email verification needs email_enabled and verification_emails_enabled when require_email_delivery is enabled"
     }
     if {[property $store require_email_delivery] && [dict get $settings email_enabled] &&
-        ![property $store aws_email_enabled] &&
-        ([property $store email_verification_required] ||
-         ([dict exists $settings email_login_enabled] && [dict get $settings email_login_enabled]))} {
+        ![property $store aws_email_enabled]} {
         error "Required account email needs aws_email_enabled"
     }
     if {![dict get $settings email_enabled] ||

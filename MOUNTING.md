@@ -149,7 +149,6 @@ All policy values are validated and captured in the store:
 | `collect_names` | false | Require first/last names at registration and enable the authenticated profile-edit form. |
 | `collect_display_name` | false | Show an optional, editable public name. Blank names remain SQL NULL and fall back to first name, then Member. |
 | `collect_username` | false | Require a public handle at registration/profile editing; 3–32 ASCII letters, digits, underscores, starting with a letter. Stored lowercase and unique per tenant for permanent accounts. Email remains the login identifier. |
-| `email_verification_required` | true | Keep new registrations temporary until confirmation. False activates immediately with email still unverified. Existing active accounts are unaffected by changes. |
 | `verification_emails_enabled` | true | Allow verification messages independently of recovery and security notifications; the mount's email_enabled switch also applies. |
 | `resend_cooldown` | 60 | Fixed per-email resend window in seconds (1–3600), in addition to shared verification attempt limits. |
 | `secure_cookies` | true | Set Secure and use a `__Host-` cookie name. |
@@ -271,7 +270,7 @@ cryptographic randomness; there is no shared secret or development key in code.
 | bare prefix, `/` | GET/HEAD | Authenticated account page |
 | `/profile` | GET/HEAD, POST | Edit enabled name/username fields when any profile collection flag is enabled |
 | `/register` | GET/HEAD, POST | Registration form / begin email verification |
-| `/verify` | GET/HEAD, POST | Confirm a registration or optional email verification; a username collision permits submitting a replacement with the same code |
+| `/verify` | GET/HEAD, POST | Confirm a registration or verify an existing account’s email; a username collision permits submitting a replacement with the same code |
 | `/resend-verification` | POST | Replace this browser’s verification code without changing its pending credentials |
 | `/login` | GET/HEAD, POST | Password form / authenticate or require MFA |
 | `/forgot` | GET/HEAD, POST | Recovery form / issue reset code |
@@ -418,8 +417,9 @@ forum wiring, template overrides and the additive profile-table upgrade.
 ## Registration policy and migration
 
 `web_user_users.active` controls login eligibility; `verified` records email
-ownership. Required verification saves the password hash and encrypted names/email
-in `web_user_registrations`, with an expiry matching `code_ttl`. Each registration
+ownership. Password registration requires email confirmation. It saves the password
+hash and encrypted names/email in `web_user_registrations`, with an expiry matching
+`code_ttl`. Each registration
 has an independent ID and session-bound HMAC code verifier in `tsession_sessions`.
 Multiple registrations for an email or username may coexist. A fresh request
 never replaces another pending password or profile.
@@ -432,9 +432,8 @@ choose another username with the same unexpired code. A failed promotion leaves
 its registration and code usable. Pending email/expiry and expiry-only indexes
 support scoped lookup and cleanup; username is nullable when not collected.
 
-Optional verification activates immediately, but leaves `verified = 0`. When
-verification messages are enabled, the user may confirm or proceed to login;
-a signed-in user can request another code from the account page. MFA enrollment
+Existing active accounts with unverified email can request a confirmation code
+from the account page when verification messages are enabled. MFA enrollment
 requires verified email. Password recovery works for active unverified accounts;
 a successful reset proves email ownership and sets verified while revoking old
 sessions. Existing MFA is preserved.
