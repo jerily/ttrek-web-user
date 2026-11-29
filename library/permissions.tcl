@@ -61,3 +61,25 @@ proc ::ttrek::web::user::permissions {store uid} {
 proc ::ttrek::web::user::has_permission {store uid permission} {
     expr {$permission in [permissions $store $uid]}
 }
+
+# Write an account assignment after the host has authorized the actor and the groups.
+proc ::ttrek::web::user::assign_group {store allowed operation group uid} {
+    if {$group ni $allowed || $group eq "admin" || [user_by_id $store $uid] eq {}} {
+        throw {TTREK DATA 404} "Unknown group or account."
+    }
+    set key [dict create group_name $group uid $uid]
+    switch -- $operation {
+        add_group_member {
+            if {[one $store web_user_member_assignments $key] eq {}} {
+                try {
+                    db_transaction [dict get $store -connection] {insert $store web_user_member_assignments $key}
+                } on error {message options} {
+                    if {[one $store web_user_member_assignments $key] eq {}} {return -options $options $message}
+                }
+            }
+        }
+        remove_group_member {remove $store web_user_member_assignments $key}
+        default {throw {TTREK DATA 422} "Unknown group operation."}
+    }
+    return {}
+}

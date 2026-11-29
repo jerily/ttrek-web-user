@@ -1,5 +1,5 @@
 package require tcltest
-package require ttrek-web-core 0.2.1
+package require ttrek-web-core 0.2.6
 namespace import ::tcltest::test
 
 test account-plan-defaults {optional account paths are reserved and enabled by site settings} -body {

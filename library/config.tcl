@@ -1,5 +1,5 @@
 # Public configuration and navigation helpers, without account services.
-package require ttrek-web-core 0.2.3
+package require ttrek-web-core 0.2.6
 namespace eval ::ttrek::web::user {}
 
 proc ::ttrek::web::user::access_config {groups permissions} {
