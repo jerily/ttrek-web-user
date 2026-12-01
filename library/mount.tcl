@@ -56,7 +56,7 @@ proc ::ttrek::web::user::prepare_configured {config} {
 
 # Prepare account resources without changing the router.
 proc ::ttrek::web::user::prepare_mount {args} {
-    set config [mount_store [::ttrek::web::core::options {-store {} -connection {} -policy {} -config {} -secret_config {}} {*}$args]]
+    set config [mount_store [::ttrek::web::core::options {-store {} -connection {} -policy {} -config {} -secret_config {} -layout-context {}} {*}$args]]
     try {prepare_configured $config} on error {message opts} {
         release $config
         return -options $opts $message

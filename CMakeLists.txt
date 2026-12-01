@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(ttrek-web-user VERSION 2.0.2 LANGUAGES NONE)
+project(ttrek-web-user VERSION 2.0.3 LANGUAGES NONE)
 set(PACKAGE_DIR "lib/ttrek-web-user${PROJECT_VERSION}")
 install(FILES pkgIndex.tcl app.json API.md readme.md DESTINATION "${PACKAGE_DIR}")
 install(DIRECTORY templates library sql assets schemas DESTINATION "${PACKAGE_DIR}")

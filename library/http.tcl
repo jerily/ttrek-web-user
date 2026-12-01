@@ -148,6 +148,7 @@ proc ::ttrek::web::user::render {config view token {extra {}}} {
     dict set context permissions [list L [lmap grant $grants {list S $grant}]]
     dict set context admin_view {BOOL 0}
     dict set context email_login_enabled [list BOOL [dict get $config -config email_login_enabled]]
+    set context [::ttrek::web::core::layout_fields $context [dict getdef $config -layout-context {}]]
 
     set result [::ttrek::web::core::response 200 [render_template $config form.html.jinja \
         [::tjson::typed_to_json [list M $context]]]]
@@ -219,6 +220,7 @@ proc ::ttrek::web::user::notify_verified_identity {config request token {verifie
 }
 # Shared request guard; concrete endpoints supply their own action procedure.
 proc ::ttrek::web::user::handle {config view handler challenge request context} {
+    set config [::ttrek::web::core::bind_layout_context $config $request $context]
     set token {}
     set fields {}
     try {
