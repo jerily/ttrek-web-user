@@ -141,6 +141,7 @@ proc ::ttrek::web::user::admin_users {config request context params} {
         dict set fields editing {BOOL 0}
         dict set fields can_manage_users {BOOL 1}
         dict set fields admin_view {BOOL 1}
+        set fields [::ttrek::web::core::layout_fields $fields [dict getdef $config -layout-context {}] $request $context]
 
         ::ttrek::web::core::response 200 [render_template $config admin-users.html.jinja \
             [::tjson::typed_to_json [list M $fields]]]

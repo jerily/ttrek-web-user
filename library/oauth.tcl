@@ -232,6 +232,7 @@ proc ::ttrek::web::user::google_start {config request context params} {
     } on error {message opts} {return [::ttrek::web::core::response 400 {Google sign-in could not start. Reload the account page and try again.} text/plain]}
 }
 proc ::ttrek::web::user::google_callback {config request context params} {
+    set config [::ttrek::web::core::bind_layout_context $config $request $context]
     request_mutating
     set store [dict get $config -store]
     set token [cookie_token $config $request]
