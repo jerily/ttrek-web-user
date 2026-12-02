@@ -7,7 +7,7 @@
 package ifneeded ttrek-web-user 2.0.5 [list source [file join $dir library ttrek-web-user.tcl]]
 
 
-package ifneeded ttrek-web-user::config 2.1 [list source [file join $dir library config.tcl]]
+package ifneeded ttrek-web-user::config 2.2 [list source [file join $dir library config.tcl]]
 package ifneeded ttrek-web-user::request 1.0 [list source [file join $dir library request.tcl]]
 
 # Locate the manifest without loading application services.

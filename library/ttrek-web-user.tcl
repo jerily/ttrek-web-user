@@ -1,5 +1,5 @@
 package require -exact ttrek-web-user::manifest 2.0.5
-package require ttrek-web-user::config 2.1
+package require ttrek-web-user::config 2.2
 package require ttrek-web-user::request
 #
 # Copyright Jerily LTD. All Rights Reserved.

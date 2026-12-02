@@ -1,4 +1,4 @@
-package require ttrek-web-user::config 2.1
+package require ttrek-web-user::config 2.2
 namespace eval ::ttrek::web::user {}
 
 proc ::ttrek::web::user::safe_interp_accounts {prefix context operation args} {

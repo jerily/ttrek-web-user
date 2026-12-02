@@ -55,4 +55,4 @@ proc ::ttrek::web::user::fail {status message} {return -code error -errorcode [l
 
 source [file join [file dirname [info script]] copy.tcl]
 source [file join [file dirname [info script]] navigation.tcl]
-package provide ttrek-web-user::config 2.1
+package provide ttrek-web-user::config 2.2
