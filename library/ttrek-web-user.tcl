@@ -8,7 +8,7 @@ package require ttrek-web-user::request
 
 # Load the account package and its storage dependencies.
 package require Tcl
-package require ttrek-web-i18n 0.1.3
+package require ttrek-web-i18n 0.1.5
 package require tpersist 0.1.12
 namespace eval ::ttrek::web::user {
     variable root [file dirname [file dirname [info script]]]

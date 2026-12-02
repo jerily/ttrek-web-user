@@ -14,8 +14,7 @@ proc ::ttrek::web::user::widget {config name properties request context} {
 }
 
 proc ::ttrek::web::user::profile_card {config properties request context} {
-    set copy [page_copy $context]
-    set member [lindex [dict get [lindex [dict get $copy copy] 1] member] 1]
+    set member [lindex [dict get [::ttrek::web::i18n::labels ttrek-web-user user_account $context] member] 1]
     text_fields [public_profile [dict get $config -store] [dict get $properties user_id] $member]
 }
 
@@ -99,7 +98,7 @@ proc ::ttrek::web::user::menu_fields {config properties request context} {
 proc ::ttrek::web::user::menu_fragment {config request context params} {
     set target [requested_return_to $request]
     set fields [menu_fields $config {} [dict replace $request path $target queryString {}] $context]
-    set json [::tjson::typed_to_json [list M [dict create widget_data [list M $fields]]]]
+    set json [::tjson::typed_to_json [list M $fields]]
     ::ttrek::web::core::response 200 [render_template $config menu.html.jinja $json]
 }
 

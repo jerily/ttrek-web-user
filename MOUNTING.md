@@ -30,7 +30,7 @@ to show a reload link and disable submission when a fresh form is required.
 
 ## Translate account pages
 
-Account routes and widgets use `i18n/maker`. The package ships English labels, headings, accessible names and form help in [user_account.json](i18n/user_account.json). Validation and status messages are in [user_messages.json](i18n/user_messages.json). Custom account layouts can read the typed `locale` and `copy` fields. Ordinary labels and attributes use Jinja’s normal escaping. Render help from `copy_html` with `|safe` in a block container to preserve the HTML emitted by cmark, including lists, tables, emphasis and enabled images.
+Account routes and widgets use `i18n/maker`. The package ships English labels, headings, accessible names and form help in [user_account.json](i18n/user_account.json). Validation and status messages are in [user_messages.json](i18n/user_messages.json). Custom account layouts include `widgets.jinja` and place labels with `{{ widget("user_account:sign_in") }}`. Use a prose placement such as `{{ widget("user_account:prose:authenticator_help") }}` in a block container. The `locale` field identifies the language for the document.
 
 To change a label, add `i18n/user_account.json` to the app. For example, `{"entries":[{"key":"sign_in","translations":{"fr":"Se connecter"}}]}` adds a French label while leaving all other labels and languages available from the package. Keep placeholder tokens such as `%count%` in translated messages. Removing an override restores its package value on import.
 

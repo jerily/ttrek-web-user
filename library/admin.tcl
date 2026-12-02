@@ -129,7 +129,7 @@ proc ::ttrek::web::user::admin_users {config request context params} {
         set page [admin_user_rows $store [dict get $query page] $sort]
         set prefix [dict get $config -prefix]
         set copy [page_copy $context]
-        set labels [lindex [dict get $copy copy] 1]
+        set labels [::ttrek::web::i18n::labels ttrek-web-user user_account $context]
         set title [lindex [dict get $labels manage_users] 1]
         set fields [text_fields [dict create title $title brand [dict get $config -config title] \
             prefix $prefix assets [dict get $config -config assets_url] \

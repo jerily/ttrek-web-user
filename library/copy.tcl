@@ -1,14 +1,20 @@
 # Config-only callers can validate an address without opening the account store.
 proc ::ttrek::web::user::bundled_copy {page} {
-    package require ttrek-web-i18n 0.1.3
+    package require ttrek-web-i18n 0.1.5
     ::ttrek::web::i18n::bundled_copy ttrek-web-user $page en
 }
 
 proc ::ttrek::web::user::page_copy {context {page user_account}} {
-    set mount [dict getdef $context i18n_mount {-locales en}]
-    set properties [dict create package ttrek-web-user source_locale en page $page \
-        locale [dict getdef $context i18n_locale {}]]
-    ::ttrek::web::i18n::maker $mount $properties {} $context fields
+    set prose {}
+    if {$page eq "user_account"} {
+        set prose {admin_overview authenticator_help authenticator_password_help captcha_characters_instructions
+            captcha_digits_instructions close_account_warning email_code_help email_login_help
+            email_unverified_hint first_name_help google_already_linked google_link_email_help
+            google_link_password_help last_name_privacy optional_display_name_help password_length_hint
+            public_name_help recent_identity_required scan_authenticator stay_signed_in_help
+            username_help username_retry_help}
+    }
+    ::ttrek::web::i18n::package_fields ttrek-web-user $page $context $prose
 }
 
 # Carry stable keys and substitutions through transaction rollback. Service
@@ -22,8 +28,7 @@ proc ::ttrek::web::user::fail_message {status key {tokens {}} {detail {}}} {
 
 proc ::ttrek::web::user::message_copy {context key {tokens {}}} {
     if {$key eq {}} {return {}}
-    set fields [page_copy $context user_messages]
-    set labels [lindex [dict get $fields copy] 1]
+    set labels [::ttrek::web::i18n::labels ttrek-web-user user_messages $context]
     return [string map $tokens [lindex [dict get $labels $key] 1]]
 }
 

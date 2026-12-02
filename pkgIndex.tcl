@@ -12,7 +12,7 @@ package ifneeded ttrek-web-user::request 1.0 [list source [file join $dir librar
 
 # Locate the manifest without loading application services.
 package ifneeded ttrek-web-user::manifest 2.0.5 [list apply {{dir} {
-    package require ttrek-web-core 0.2.10
+    package require ttrek-web-core 0.2.11
     ::ttrek::web::core::register ttrek-web-user $dir
     package provide ttrek-web-user::manifest 2.0.5
 }} $dir]

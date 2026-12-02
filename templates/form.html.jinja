@@ -1,5 +1,5 @@
 {% extends "layout-page.html.jinja" %}
-{% block body %}
+{% block body %}{% include "widgets.jinja" %}
 {% if view != "account" %}<link rel="stylesheet" href="{{ assets }}/account.css">
 <script type="module" src="{{ assets }}/account.js"></script>{% endif %}
 {% if use_form_details %}<style nonce="{{ form_style_nonce }}">
@@ -12,115 +12,115 @@
   pointer-events: none;
 }
 </style>{% endif %}
-<section data-show-password="{{ copy.show_password }}" data-hide-password="{{ copy.hide_password }}" class="account-panel" aria-labelledby="account-title">
-<h1 id="account-title">{{ title }}</h1>
+<section data-show-password="{{ widget("user_account:show_password") }}" data-hide-password="{{ widget("user_account:hide_password") }}" class="account-panel" aria-labelledby="account-title">
+<h1 id="account-title">{{ widget("user_account:title_" ~ view | replace("-", "_") | replace("/", "_")) }}</h1>
 {% if (google_enabled and (view == "login" or view == "register")) or (email_login_enabled and view == "login") %}
-<div class="account-signin-options" aria-label="{{ copy.other_sign_in_methods }}">
-{% if google_enabled %}<form method="post" action="{{ prefix }}/google/start{{ return_query }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="account-button account-button-google" type="submit">{{ copy.continue_with_google }}</button></form>{% endif %}
-{% if email_login_enabled and view == "login" %}<a class="account-button account-button-email" href="{{ prefix }}/email-login{{ return_query }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>{{ copy.email_me_a_one_time_code }}</a>{% endif %}
+<div class="account-signin-options" aria-label="{{ widget("user_account:other_sign_in_methods") }}">
+{% if google_enabled %}<form method="post" action="{{ prefix }}/google/start{{ return_query }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="account-button account-button-google" type="submit">{{ widget("user_account:continue_with_google") }}</button></form>{% endif %}
+{% if email_login_enabled and view == "login" %}<a class="account-button account-button-email" href="{{ prefix }}/email-login{{ return_query }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>{{ widget("user_account:email_me_a_one_time_code") }}</a>{% endif %}
 </div>
-<div class="account-divider"><span>{{ copy.or }}</span></div>
+<div class="account-divider"><span>{{ widget("user_account:or") }}</span></div>
 {% endif %}
-{% if message_html %}<div role="status">{{ message_html | safe }}</div>{% endif %}
-{% if reload_form %}<p><a href="{{ prefix }}/{{ view }}{{ return_query }}">{{ copy.reload_form }}</a></p>{% endif %}
-{% if debug_code %}<aside class="local-code"><strong>{{ copy.local_development_code }}</strong><code id="local-code">{{ debug_code }}</code></aside>{% endif %}
+{% if widget("user:message") %}<div role="status">{{ widget("user:message") }}</div>{% endif %}
+{% if reload_form %}<p><a href="{{ prefix }}/{{ view }}{{ return_query }}">{{ widget("user_account:reload_form") }}</a></p>{% endif %}
+{% if debug_code %}<aside class="local-code"><strong>{{ widget("user_account:local_development_code") }}</strong><code id="local-code">{{ debug_code }}</code></aside>{% endif %}
 {% if view == "account" %}
 {% include "account-actions.html.jinja" %}
 {% elif view == "google/link" %}
 {% if google_linked %}
-{{ copy_html.google_already_linked | safe }}
+{{ widget("user_account:prose:google_already_linked") }}
 {% else %}
-{% if password_enabled %}{{ copy_html.google_link_password_help | safe }}{% else %}{{ copy_html.google_link_email_help | safe }}<p><a href="{{ prefix }}/email-login">{{ copy.request_a_new_sign_in_code }}</a></p>{% endif %}
+{% if password_enabled %}{{ widget("user_account:prose:google_link_password_help") }}{% else %}{{ widget("user_account:prose:google_link_email_help") }}<p><a href="{{ prefix }}/email-login">{{ widget("user_account:request_a_new_sign_in_code") }}</a></p>{% endif %}
 <form method="post" action="{{ prefix }}/google/start">
 <input type="hidden" name="csrf" value="{{ csrf }}">
 <input type="hidden" name="intent" value="link">
-{% if password_enabled %}<label>{{ copy.current_password }} <input name="password" type="password" autocomplete="current-password" required></label>{% endif %}
-<button class="account-button" type="submit">{{ copy.link_google_account }}</button>
+{% if password_enabled %}<label>{{ widget("user_account:current_password") }} <input name="password" type="password" autocomplete="current-password" required></label>{% endif %}
+<button class="account-button" type="submit">{{ widget("user_account:link_google_account") }}</button>
 </form>
 {% endif %}
-<p><a href="{{ account_home }}">{{ copy.back_to_account }}</a></p>
+<p><a href="{{ account_home }}">{{ widget("user_account:back_to_account") }}</a></p>
 {% else %}
 <form method="post" action="{{ prefix }}/{{ view }}{{ return_query }}">
 <input type="hidden" name="csrf" value="{{ csrf }}">
 {% if use_form_details %}
 <div class="account-context" inert aria-hidden="true">
-  <label>{{ copy.page_note }} <textarea name="page_note" tabindex="-1" autocomplete="off"></textarea></label>
-  <label>{{ copy.page_layout }} <select name="page_layout" tabindex="-1" autocomplete="off"><option value="standard" selected>{{ copy.standard }}</option><option value="compact">{{ copy.compact }}</option></select></label>
+  <label>{{ widget("user_account:page_note") }} <textarea name="page_note" tabindex="-1" autocomplete="off"></textarea></label>
+  <label>{{ widget("user_account:page_layout") }} <select name="page_layout" tabindex="-1" autocomplete="off"><option value="standard" selected>{{ widget("user_account:standard") }}</option><option value="compact">{{ widget("user_account:compact") }}</option></select></label>
 </div>
 {% endif %}
-{% if view == "email-login" %}{{ copy_html.email_login_help | safe }}{% endif %}
-{% if view == "email-login/verify" %}{{ copy_html.email_code_help | safe }}{% endif %}
+{% if view == "email-login" %}{{ widget("user_account:prose:email_login_help") }}{% endif %}
+{% if view == "email-login/verify" %}{{ widget("user_account:prose:email_code_help") }}{% endif %}
 {% if view == "register" or view == "login" or view == "forgot" or view == "email-login" %}
-<label>{{ copy.email }} <input name="email" type="email" value="{{ email }}" autocomplete="email" maxlength="254" required></label>
+<label>{{ widget("user_account:email") }} <input name="email" type="email" value="{{ email }}" autocomplete="email" maxlength="254" required></label>
 {% endif %}
 {% if collect_names and (view == "register" or view == "profile") %}
-<label>{{ copy.first_name }} <input name="first_name" value="{{ first_name }}" autocomplete="given-name" maxlength="100" required></label>
-<label>{{ copy.last_name }} <input name="last_name" value="{{ last_name }}" autocomplete="family-name" maxlength="100" required></label>
-{% if collect_display_name %}{{ copy_html.optional_display_name_help | safe }}{% else %}{{ copy_html.first_name_help | safe }}{% endif %} {{ copy_html.last_name_privacy | safe }}
+<label>{{ widget("user_account:first_name") }} <input name="first_name" value="{{ first_name }}" autocomplete="given-name" maxlength="100" required></label>
+<label>{{ widget("user_account:last_name") }} <input name="last_name" value="{{ last_name }}" autocomplete="family-name" maxlength="100" required></label>
+{% if collect_display_name %}{{ widget("user_account:prose:optional_display_name_help") }}{% else %}{{ widget("user_account:prose:first_name_help") }}{% endif %} {{ widget("user_account:prose:last_name_privacy") }}
 {% endif %}
 {% if view == "register" or view == "profile" %}
-{% if collect_display_name %}<label>{{ copy.display_name_optional }} <input name="display_name" value="{{ display_name }}" autocomplete="nickname" maxlength="80"></label>{{ copy_html.public_name_help | safe }}{% endif %}
-{% if collect_username %}<label>{{ copy.username }} <input name="username" value="{{ username }}" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z][A-Za-z0-9_]{2,31}" required></label>{{ copy_html.username_help | safe }}{% endif %}
+{% if collect_display_name %}<label>{{ widget("user_account:display_name_optional") }} <input name="display_name" value="{{ display_name }}" autocomplete="nickname" maxlength="80"></label>{{ widget("user_account:prose:public_name_help") }}{% endif %}
+{% if collect_username %}<label>{{ widget("user_account:username") }} <input name="username" value="{{ username }}" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z][A-Za-z0-9_]{2,31}" required></label>{{ widget("user_account:prose:username_help") }}{% endif %}
 {% endif %}
-{% if not password_enabled and (view == "change-password" or view == "close-account" or view == "two-factor/setup" or view == "two-factor/disable") %}{{ copy_html.recent_identity_required | safe }}<p>{% if email_login_enabled %} <a href="{{ prefix }}/email-login">{{ copy.request_a_new_email_sign_in_code }}</a>.{% endif %}{% if google_linked %} <a href="{{ account_home }}">{{ copy.confirm_google_from_the_account_page }}</a>.{% endif %}</p>{% endif %}
+{% if not password_enabled and (view == "change-password" or view == "close-account" or view == "two-factor/setup" or view == "two-factor/disable") %}{{ widget("user_account:prose:recent_identity_required") }}<p>{% if email_login_enabled %} <a href="{{ prefix }}/email-login">{{ widget("user_account:request_a_new_email_sign_in_code") }}</a>.{% endif %}{% if google_linked %} <a href="{{ account_home }}">{{ widget("user_account:confirm_google_from_the_account_page") }}</a>.{% endif %}</p>{% endif %}
 {% if view == "close-account" %}
-{{ copy_html.close_account_warning | safe }}
+{{ widget("user_account:prose:close_account_warning") }}
 {% endif %}
 {% if (view == "change-password" or view == "close-account") and password_enabled %}
-<label>{{ copy.current_password }} <input name="current_password" type="password" autocomplete="current-password" required></label>
+<label>{{ widget("user_account:current_password") }} <input name="current_password" type="password" autocomplete="current-password" required></label>
 {% endif %}
 {% if view == "register" or view == "reset" or view == "change-password" %}
-<label>{{ copy.new_password }} <input name="password" type="password" autocomplete="new-password" minlength="{{ password_min_length }}" required></label>{{ copy_html.password_length_hint | replace("%count%", password_min_length) | safe }}
+<label>{{ widget("user_account:new_password") }} <input name="password" type="password" autocomplete="new-password" minlength="{{ password_min_length }}" required></label>{{ widget("user_account:prose:password_length_hint") | replace("%count%", password_min_length | e) }}
 {% endif %}
 {% if view == "change-password" %}
-<label>{{ copy.confirm_new_password }} <input name="confirm_password" type="password" autocomplete="new-password" minlength="{{ password_min_length }}" required></label>
+<label>{{ widget("user_account:confirm_new_password") }} <input name="confirm_password" type="password" autocomplete="new-password" minlength="{{ password_min_length }}" required></label>
 {% endif %}
 {% if view == "login" or (view == "two-factor/disable" and password_enabled) %}
-<label>{{ copy.password }} <input name="password" type="password" autocomplete="current-password" required></label>
+<label>{{ widget("user_account:password") }} <input name="password" type="password" autocomplete="current-password" required></label>
 {% endif %}
 {% if view == "login" or view == "email-login" %}
 <label class="account-remember">
 <input type="checkbox" name="stay_signed_in" value="1" aria-labelledby="stay-signed-in-label" aria-describedby="stay-signed-in-help"{% if stay_signed_in %} checked{% endif %}>
-<strong id="stay-signed-in-label">{{ copy.stay_signed_in }}</strong>
+<strong id="stay-signed-in-label">{{ widget("user_account:stay_signed_in") }}</strong>
 </label>
-<div id="stay-signed-in-help" class="account-remember-hint">{{ copy_html.stay_signed_in_help | safe }}</div>
+<div id="stay-signed-in-help" class="account-remember-hint">{{ widget("user_account:prose:stay_signed_in_help") }}</div>
 {% endif %}
 {% if view == "verify" or view == "reset" or view == "two-factor" or view == "two-factor/disable" or view == "email-login/verify" %}
-<label>{{ copy.code }} <input name="code"{% if view == "verify" or view == "reset" or view == "email-login/verify" %} inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6"{% endif %} autocomplete="one-time-code" autofocus required></label>
+<label>{{ widget("user_account:code") }} <input name="code"{% if view == "verify" or view == "reset" or view == "email-login/verify" %} inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6"{% endif %} autocomplete="one-time-code" autofocus required></label>
 {% endif %}
 {% if view == "verify" and username_conflict %}
-<label>{{ copy.choose_another_username }} <input name="username" value="{{ username }}" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z][A-Za-z0-9_]{2,31}" required></label>
-{{ copy_html.username_retry_help | safe }}
+<label>{{ widget("user_account:choose_another_username") }} <input name="username" value="{{ username }}" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z][A-Za-z0-9_]{2,31}" required></label>
+{{ widget("user_account:prose:username_retry_help") }}
 {% endif %}
 {% if view == "two-factor/setup" %}
 {% if qr %}
-{{ copy_html.scan_authenticator | replace("%count%", totp_digits) | safe }}
-<div class="qr">{{ qr | safe }}</div><p>{{ copy.manual_setup_key }} <code>{{ secret }}</code></p>
-<input name="operation" type="hidden" value="confirm"><label>{{ copy.authenticator_code }} <input name="code" inputmode="numeric" pattern="[0-9]{{ '{' }}{{ totp_digits }}{{ '}' }}" autocomplete="one-time-code" autofocus required></label>
+{{ widget("user_account:prose:scan_authenticator") | replace("%count%", totp_digits | e) }}
+<div class="qr">{{ qr | safe }}</div><p>{{ widget("user_account:manual_setup_key") }} <code>{{ secret }}</code></p>
+<input name="operation" type="hidden" value="confirm"><label>{{ widget("user_account:authenticator_code") }} <input name="code" inputmode="numeric" pattern="[0-9]{{ '{' }}{{ totp_digits }}{{ '}' }}" autocomplete="one-time-code" autofocus required></label>
 {% else %}
-<input name="operation" type="hidden" value="begin">{% if password_enabled %}{{ copy_html.authenticator_password_help | safe }}<label>{{ copy.password }} <input name="password" type="password" autocomplete="current-password" required></label>{% endif %}
+<input name="operation" type="hidden" value="begin">{% if password_enabled %}{{ widget("user_account:prose:authenticator_password_help") }}<label>{{ widget("user_account:password") }} <input name="password" type="password" autocomplete="current-password" required></label>{% endif %}
 {% endif %}
 {% endif %}
 {% if captcha_png %}
 <div class="captcha">
-{% if captcha_letters %}{{ copy_html.captcha_characters_instructions | replace("%count%", captcha_length) | safe }}{% else %}{{ copy_html.captcha_digits_instructions | replace("%count%", captcha_length) | safe }}{% endif %}
-<img src="data:image/png;base64,{{ captcha_png }}" alt="{% if captcha_letters %}{{ copy.captcha_characters_alt | replace("%count%", captcha_length) }}{% else %}{{ copy.captcha_digits_alt | replace("%count%", captcha_length) }}{% endif %}">
+{% if captcha_letters %}{{ widget("user_account:prose:captcha_characters_instructions") | replace("%count%", captcha_length | e) }}{% else %}{{ widget("user_account:prose:captcha_digits_instructions") | replace("%count%", captcha_length | e) }}{% endif %}
+<img src="data:image/png;base64,{{ captcha_png }}" alt="{% if captcha_letters %}{{ widget("user_account:captcha_characters_alt") | replace("%count%", captcha_length | e) }}{% else %}{{ widget("user_account:captcha_digits_alt") | replace("%count%", captcha_length | e) }}{% endif %}">
 <input type="hidden" name="captcha_id" value="{{ captcha_id }}">
-<label>{% if captcha_letters %}{{ copy.characters_in_the_image }}{% else %}{{ copy.digits_in_the_image }}{% endif %} <input name="captcha_answer" type="text"{% if not captcha_letters %} inputmode="numeric" pattern="[0-9]+"{% endif %} autocomplete="off" autocapitalize="characters" spellcheck="false" minlength="{{ captcha_length }}" maxlength="{{ captcha_length }}" required></label>
-<p><a href="{{ prefix }}/{{ view }}{{ return_query }}">{{ copy.try_another_image }}</a></p>
+<label>{% if captcha_letters %}{{ widget("user_account:characters_in_the_image") }}{% else %}{{ widget("user_account:digits_in_the_image") }}{% endif %} <input name="captcha_answer" type="text"{% if not captcha_letters %} inputmode="numeric" pattern="[0-9]+"{% endif %} autocomplete="off" autocapitalize="characters" spellcheck="false" minlength="{{ captcha_length }}" maxlength="{{ captcha_length }}" required></label>
+<p><a href="{{ prefix }}/{{ view }}{{ return_query }}">{{ widget("user_account:try_another_image") }}</a></p>
 </div>
 {% endif %}
-<button class="account-button{% if view == "close-account" %} account-button-danger{% endif %}" type="submit"{% if reload_form %} disabled{% endif %}>{% if view == "register" %}{{ copy.create_account }}{% elif view == "login" or view == "email-login/verify" %}{{ copy.sign_in }}{% elif view == "email-login" %}{{ copy.email_me_a_code }}{% elif view == "forgot" %}{{ copy.send_reset_code }}{% elif view == "reset" or view == "change-password" %}{{ copy.change_password }}{% elif view == "close-account" %}{{ copy.close_account }}{% elif view == "verify" %}{{ copy.verify_email }}{% elif view == "profile" %}{{ copy.save_changes }}{% else %}{{ copy.continue }}{% endif %}</button>
+<button class="account-button{% if view == "close-account" %} account-button-danger{% endif %}" type="submit"{% if reload_form %} disabled{% endif %}>{% if view == "register" %}{{ widget("user_account:create_account") }}{% elif view == "login" or view == "email-login/verify" %}{{ widget("user_account:sign_in") }}{% elif view == "email-login" %}{{ widget("user_account:email_me_a_code") }}{% elif view == "forgot" %}{{ widget("user_account:send_reset_code") }}{% elif view == "reset" or view == "change-password" %}{{ widget("user_account:change_password") }}{% elif view == "close-account" %}{{ widget("user_account:close_account") }}{% elif view == "verify" %}{{ widget("user_account:verify_email") }}{% elif view == "profile" %}{{ widget("user_account:save_changes") }}{% else %}{{ widget("user_account:continue") }}{% endif %}</button>
 </form>
-{% if view == "email-login/verify" %}<p><a href="{{ prefix }}/email-login{{ return_query }}">{{ copy.request_another_code }}</a></p>{% endif %}
-{% if view == "email-login" or view == "email-login/verify" %}<p><a href="{{ prefix }}/login{{ return_query }}">{{ copy.back_to_sign_in }}</a></p>{% endif %}
-{% if view == "register" %}<p>{{ copy.already_have_an_account }} <a href="{{ prefix }}/login{{ return_query }}">{{ copy.sign_in }}</a></p>{% endif %}
-{% if view == "close-account" %}<p><a href="{{ account_home }}">{{ copy.cancel }}</a></p>{% endif %}
+{% if view == "email-login/verify" %}<p><a href="{{ prefix }}/email-login{{ return_query }}">{{ widget("user_account:request_another_code") }}</a></p>{% endif %}
+{% if view == "email-login" or view == "email-login/verify" %}<p><a href="{{ prefix }}/login{{ return_query }}">{{ widget("user_account:back_to_sign_in") }}</a></p>{% endif %}
+{% if view == "register" %}<p>{{ widget("user_account:already_have_an_account") }} <a href="{{ prefix }}/login{{ return_query }}">{{ widget("user_account:sign_in") }}</a></p>{% endif %}
+{% if view == "close-account" %}<p><a href="{{ account_home }}">{{ widget("user_account:cancel") }}</a></p>{% endif %}
 {% if view == "verify" %}
-{% if verification_emails_enabled %}<form class="account-resend" method="post" action="{{ prefix }}/resend-verification{{ return_query }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="account-button account-button-secondary" type="submit">{{ copy.send_a_new_code }}</button></form>{% endif %}
-<p><a href="{{ prefix }}/login{{ return_query }}">{{ copy.back_to_sign_in }}</a></p>
+{% if verification_emails_enabled %}<form class="account-resend" method="post" action="{{ prefix }}/resend-verification{{ return_query }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="account-button account-button-secondary" type="submit">{{ widget("user_account:send_a_new_code") }}</button></form>{% endif %}
+<p><a href="{{ prefix }}/login{{ return_query }}">{{ widget("user_account:back_to_sign_in") }}</a></p>
 {% endif %}
-{% if view == "login" %}<p><a href="{{ prefix }}/forgot{{ return_query }}">{{ copy.forgot_password }}</a> · <a href="{{ prefix }}/register{{ return_query }}">{{ copy.create_an_account }}</a></p>{% endif %}
+{% if view == "login" %}<p><a href="{{ prefix }}/forgot{{ return_query }}">{{ widget("user_account:forgot_password") }}</a> · <a href="{{ prefix }}/register{{ return_query }}">{{ widget("user_account:create_an_account") }}</a></p>{% endif %}
 {% endif %}
 </section>
 {% endblock %}

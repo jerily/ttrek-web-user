@@ -1,20 +1,20 @@
 {% extends "layout-page.html.jinja" %}
-{% block body %}
+{% block body %}{% include "widgets.jinja" %}
 <link rel="stylesheet" href="{{ assets }}/admin.css">
 <section class="user-admin" aria-labelledby="user-admin-title">
-  <a class="user-admin-back" href="{{ account_home }}">← {{ copy.account }}</a>
+  <a class="user-admin-back" href="{{ account_home }}">← {{ widget("user_account:account") }}</a>
   <header class="user-admin-heading">
-    <div><p class="user-admin-eyebrow">{{ copy.administration }}</p><h1 id="user-admin-title">{{ copy.manage_users }}</h1>{{ copy_html.admin_overview | safe }}</div>
-    <p class="user-admin-total">{{ copy.registered_total | replace("%count%", total) }}</p>
+    <div><p class="user-admin-eyebrow">{{ widget("user_account:administration") }}</p><h1 id="user-admin-title">{{ widget("user_account:manage_users") }}</h1>{{ widget("user_account:prose:admin_overview") }}</div>
+    <p class="user-admin-total">{{ widget("user_account:registered_total") | replace("%count%", total | e) }}</p>
   </header>
-  <nav class="user-admin-sort" aria-label="{{ copy.sort_users }}">
-    <a href="{{ prefix }}/admin/users?sort=last_login"{% if sort == "last_login" %} aria-current="page"{% endif %}>{{ copy.recently_signed_in }}</a>
-    <a href="{{ prefix }}/admin/users?sort=last_visit"{% if sort == "last_visit" %} aria-current="page"{% endif %}>{{ copy.recently_active }}</a>
-    <a href="{{ prefix }}/admin/users?sort=registered"{% if sort == "registered" %} aria-current="page"{% endif %}>{{ copy.newest_registrations }}</a>
+  <nav class="user-admin-sort" aria-label="{{ widget("user_account:sort_users") }}">
+    <a href="{{ prefix }}/admin/users?sort=last_login"{% if sort == "last_login" %} aria-current="page"{% endif %}>{{ widget("user_account:recently_signed_in") }}</a>
+    <a href="{{ prefix }}/admin/users?sort=last_visit"{% if sort == "last_visit" %} aria-current="page"{% endif %}>{{ widget("user_account:recently_active") }}</a>
+    <a href="{{ prefix }}/admin/users?sort=registered"{% if sort == "registered" %} aria-current="page"{% endif %}>{{ widget("user_account:newest_registrations") }}</a>
   </nav>
-  <div class="user-admin-table" role="region" aria-label="{{ copy.registered_users }}" tabindex="0">
+  <div class="user-admin-table" role="region" aria-label="{{ widget("user_account:registered_users") }}" tabindex="0">
     <table>
-      <thead><tr><th scope="col">{{ copy.user }}</th><th scope="col">{{ copy.sign_in_methods }}</th><th scope="col"{% if sort == "last_login" %} aria-sort="descending"{% endif %}>{{ copy.last_sign_in }}</th><th scope="col"{% if sort == "last_visit" %} aria-sort="descending"{% endif %}>{{ copy.last_visit }}</th><th scope="col"{% if sort == "registered" %} aria-sort="descending"{% endif %}>{{ copy.registered }}</th><th scope="col">{{ copy.authenticator_mfa }}</th><th scope="col">{{ copy.groups }}</th></tr></thead>
+      <thead><tr><th scope="col">{{ widget("user_account:user") }}</th><th scope="col">{{ widget("user_account:sign_in_methods") }}</th><th scope="col"{% if sort == "last_login" %} aria-sort="descending"{% endif %}>{{ widget("user_account:last_sign_in") }}</th><th scope="col"{% if sort == "last_visit" %} aria-sort="descending"{% endif %}>{{ widget("user_account:last_visit") }}</th><th scope="col"{% if sort == "registered" %} aria-sort="descending"{% endif %}>{{ widget("user_account:registered") }}</th><th scope="col">{{ widget("user_account:authenticator_mfa") }}</th><th scope="col">{{ widget("user_account:groups") }}</th></tr></thead>
       <tbody>
       {% for user in users %}
         <tr>
@@ -22,29 +22,29 @@
             {% if user.name %}<strong class="user-admin-name">{{ user.name }}</strong>{% endif %}
             <span class="user-admin-email">{{ user.email }}</span>
             {% if user.username %}<small>@{{ user.username }}</small>{% endif %}
-            {% if not user.active %}<span class="user-admin-badge">{{ copy.inactive }}</span>{% endif %}
-            {% if not user.verified %}<span class="user-admin-badge">{{ copy.email_unverified }}</span>{% endif %}
+            {% if not user.active %}<span class="user-admin-badge">{{ widget("user_account:inactive") }}</span>{% endif %}
+            {% if not user.verified %}<span class="user-admin-badge">{{ widget("user_account:email_unverified") }}</span>{% endif %}
           </td>
           <td><div class="user-admin-methods">
-            {% if user.password_enabled %}<span class="user-admin-badge">{{ copy.password }}</span>{% endif %}
-            {% for identity in user.identities %}<span class="user-admin-badge user-admin-enabled" title="{{ copy.linked_date | replace("%date%", identity.linked_label) }}">{{ copy.provider_linked | replace("%provider%", identity.provider) }}</span>{% endfor %}
-            {% if user.last_email_login_datetime %}<span class="user-admin-badge user-admin-enabled">{{ copy.used_email_code }}</span><small>{{ copy.last_email_sign_in }}</small><time datetime="{{ user.last_email_login_datetime }}">{{ user.last_email_login_date }}<small>{{ user.last_email_login_time }}</small></time>{% endif %}
-            {% if not user.password_enabled and not user.identities and not user.last_email_login_datetime %}<span class="user-admin-muted">{{ copy.not_recorded }}</span>{% endif %}
+            {% if user.password_enabled %}<span class="user-admin-badge">{{ widget("user_account:password") }}</span>{% endif %}
+            {% for identity in user.identities %}<span class="user-admin-badge user-admin-enabled" title="{{ widget("user_account:linked_date") | replace("%date%", identity.linked_label | e) }}">{{ widget("user_account:provider_linked") | replace("%provider%", identity.provider | e) }}</span>{% endfor %}
+            {% if user.last_email_login_datetime %}<span class="user-admin-badge user-admin-enabled">{{ widget("user_account:used_email_code") }}</span><small>{{ widget("user_account:last_email_sign_in") }}</small><time datetime="{{ user.last_email_login_datetime }}">{{ user.last_email_login_date }}<small>{{ user.last_email_login_time }}</small></time>{% endif %}
+            {% if not user.password_enabled and not user.identities and not user.last_email_login_datetime %}<span class="user-admin-muted">{{ widget("user_account:not_recorded") }}</span>{% endif %}
           </div></td>
-          <td>{% if user.last_login_datetime %}<time datetime="{{ user.last_login_datetime }}">{{ user.last_login_date }}<small>{{ user.last_login_time }}</small></time>{% else %}<span class="user-admin-muted">{{ copy.not_recorded }}</span>{% endif %}</td>
-          <td>{% if user.last_visit_datetime %}<time datetime="{{ user.last_visit_datetime }}">{{ user.last_visit_date }}<small>{{ user.last_visit_time }}</small></time>{% else %}<span class="user-admin-muted">{{ copy.not_recorded }}</span>{% endif %}</td>
+          <td>{% if user.last_login_datetime %}<time datetime="{{ user.last_login_datetime }}">{{ user.last_login_date }}<small>{{ user.last_login_time }}</small></time>{% else %}<span class="user-admin-muted">{{ widget("user_account:not_recorded") }}</span>{% endif %}</td>
+          <td>{% if user.last_visit_datetime %}<time datetime="{{ user.last_visit_datetime }}">{{ user.last_visit_date }}<small>{{ user.last_visit_time }}</small></time>{% else %}<span class="user-admin-muted">{{ widget("user_account:not_recorded") }}</span>{% endif %}</td>
           <td><time datetime="{{ user.registered_datetime }}">{{ user.registered_date }}<small>{{ user.registered_time }}</small></time></td>
-          <td>{% if user.mfa_enabled %}<span class="user-admin-badge user-admin-enabled">{{ copy.on }}</span>{% else %}<span class="user-admin-badge">{{ copy.off }}</span>{% endif %}</td>
-          <td><div class="user-admin-groups">{% for group in user.groups %}<span class="user-admin-badge">{{ group }}</span>{% else %}<span class="user-admin-muted">{{ copy.no_groups }}</span>{% endfor %}</div></td>
+          <td>{% if user.mfa_enabled %}<span class="user-admin-badge user-admin-enabled">{{ widget("user_account:on") }}</span>{% else %}<span class="user-admin-badge">{{ widget("user_account:off") }}</span>{% endif %}</td>
+          <td><div class="user-admin-groups">{% for group in user.groups %}<span class="user-admin-badge">{{ group }}</span>{% else %}<span class="user-admin-muted">{{ widget("user_account:no_groups") }}</span>{% endfor %}</div></td>
         </tr>
-      {% else %}<tr><td colspan="7">{{ copy.no_registered_users_yet }}</td></tr>{% endfor %}
+      {% else %}<tr><td colspan="7">{{ widget("user_account:no_registered_users_yet") }}</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>
-  <nav class="user-admin-pagination" aria-label="{{ copy.user_pages }}">
-    {% if previous_url %}<a href="{{ previous_url }}">{{ copy.previous }}</a>{% endif %}
-    <span>{{ copy.page_number | replace("%page%", page) | replace("%pages%", pages) }}</span>
-    {% if next_url %}<a href="{{ next_url }}">{{ copy.next }}</a>{% endif %}
+  <nav class="user-admin-pagination" aria-label="{{ widget("user_account:user_pages") }}">
+    {% if previous_url %}<a href="{{ previous_url }}">{{ widget("user_account:previous") }}</a>{% endif %}
+    <span>{{ widget("user_account:page_number") | replace("%page%", page | e) | replace("%pages%", pages | e) }}</span>
+    {% if next_url %}<a href="{{ next_url }}">{{ widget("user_account:next") }}</a>{% endif %}
   </nav>
 </section>
 {% endblock %}

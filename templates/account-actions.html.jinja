@@ -1,19 +1,19 @@
-<link rel="stylesheet" href="{{ widget_data.assets }}/account.css">
-<script type="module" src="{{ widget_data.assets }}/account.js"></script>
-<p class="account-identity">{{ widget_data.copy.signed_in_as }} <strong>{{ widget_data.email }}</strong></p>
-{% if widget_data.email_verified %}<p class="account-verified">{{ widget_data.copy.email_verified }}</p>{% else %}{{ widget_data.copy_html.email_unverified_hint | safe }}{% if widget_data.verification_emails_enabled %}<form method="post" action="{{ widget_data.prefix }}/resend-verification{{ widget_data.return_query }}"><input type="hidden" name="csrf" value="{{ widget_data.csrf }}"><button class="account-button account-button-secondary" type="submit">{{ widget_data.copy.verify_email }}</button></form>{% endif %}{% endif %}
-<p><a href="{{ widget_data.prefix }}/change-password">{% if widget_data.password_enabled %}{{ widget_data.copy.change_password }}{% else %}{{ widget_data.copy.set_a_password }}{% endif %}</a></p>
-{% if widget_data.google_enabled %}
-{% if widget_data.google_linked %}
-<p>{{ widget_data.copy.google_account_linked }}</p>
-<form method="post" action="{{ widget_data.prefix }}/google/start"><input type="hidden" name="csrf" value="{{ widget_data.csrf }}"><input type="hidden" name="intent" value="reauth"><button class="account-button" type="submit">{{ widget_data.copy.confirm_google_account }}</button></form>
-{% if widget_data.password_enabled %}<form method="post" action="{{ widget_data.prefix }}/google/unlink"><input type="hidden" name="csrf" value="{{ widget_data.csrf }}"><label>{{ widget_data.copy.current_password }} <input data-account-password data-show-password="{{ widget_data.copy.show_password }}" data-hide-password="{{ widget_data.copy.hide_password }}" name="password" type="password" autocomplete="current-password" required></label><button class="account-button account-button-secondary" type="submit">{{ widget_data.copy.unlink_google }}</button></form>{% endif %}
+{% include "widgets.jinja" %}<link rel="stylesheet" href="{{ assets }}/account.css">
+<script type="module" src="{{ assets }}/account.js"></script>
+<p class="account-identity">{{ widget("user_account:signed_in_as") }} <strong>{{ email }}</strong></p>
+{% if email_verified %}<p class="account-verified">{{ widget("user_account:email_verified") }}</p>{% else %}{{ widget("user_account:prose:email_unverified_hint") }}{% if verification_emails_enabled %}<form method="post" action="{{ prefix }}/resend-verification{{ return_query }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="account-button account-button-secondary" type="submit">{{ widget("user_account:verify_email") }}</button></form>{% endif %}{% endif %}
+<p><a href="{{ prefix }}/change-password">{% if password_enabled %}{{ widget("user_account:change_password") }}{% else %}{{ widget("user_account:set_a_password") }}{% endif %}</a></p>
+{% if google_enabled %}
+{% if google_linked %}
+<p>{{ widget("user_account:google_account_linked") }}</p>
+<form method="post" action="{{ prefix }}/google/start"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="intent" value="reauth"><button class="account-button" type="submit">{{ widget("user_account:confirm_google_account") }}</button></form>
+{% if password_enabled %}<form method="post" action="{{ prefix }}/google/unlink"><input type="hidden" name="csrf" value="{{ csrf }}"><label>{{ widget("user_account:current_password") }} <input data-account-password data-show-password="{{ widget("user_account:show_password") }}" data-hide-password="{{ widget("user_account:hide_password") }}" name="password" type="password" autocomplete="current-password" required></label><button class="account-button account-button-secondary" type="submit">{{ widget("user_account:unlink_google") }}</button></form>{% endif %}
 {% else %}
-<p><a href="{{ widget_data.prefix }}/google/link">{{ widget_data.copy.link_google_account }}</a></p>
+<p><a href="{{ prefix }}/google/link">{{ widget("user_account:link_google_account") }}</a></p>
 {% endif %}
 {% endif %}
-{% if widget_data.can_manage_users %}<p><a href="{{ widget_data.prefix }}/admin/users">{{ widget_data.copy.manage_users }}</a></p>{% endif %}
-{% if widget_data.collect_profile %}<p>{% if widget_data.display_name %}{{ widget_data.display_name }}{% else %}{{ widget_data.copy.member }}{% endif %}{% if widget_data.username %} · @{{ widget_data.username }}{% endif %} · <a href="{{ widget_data.prefix }}/profile">{{ widget_data.copy.edit_profile }}</a></p>{% endif %}
-{% if widget_data.mfa_enabled %}<p>{{ widget_data.copy.authenticator_enabled }}</p><a href="{{ widget_data.prefix }}/two-factor/disable">{{ widget_data.copy.disable_authenticator }}</a>{% elif widget_data.email_verified %}{{ widget_data.copy_html.authenticator_help | safe }}<a href="{{ widget_data.prefix }}/two-factor/setup">{{ widget_data.copy.set_up_authenticator }}</a>{% endif %}
-<form class="account-signout" method="post" action="{{ widget_data.prefix }}/logout"><input type="hidden" name="csrf" value="{{ widget_data.csrf }}"><button class="account-button account-button-secondary" type="submit">{{ widget_data.copy.sign_out }}</button></form>
-<p><a class="account-danger" href="{{ widget_data.prefix }}/close-account">{{ widget_data.copy.close_account }}</a></p>
+{% if can_manage_users %}<p><a href="{{ prefix }}/admin/users">{{ widget("user_account:manage_users") }}</a></p>{% endif %}
+{% if collect_profile %}<p>{% if display_name %}{{ display_name }}{% else %}{{ widget("user_account:member") }}{% endif %}{% if username %} · @{{ username }}{% endif %} · <a href="{{ prefix }}/profile">{{ widget("user_account:edit_profile") }}</a></p>{% endif %}
+{% if mfa_enabled %}<p>{{ widget("user_account:authenticator_enabled") }}</p><a href="{{ prefix }}/two-factor/disable">{{ widget("user_account:disable_authenticator") }}</a>{% elif email_verified %}{{ widget("user_account:prose:authenticator_help") }}<a href="{{ prefix }}/two-factor/setup">{{ widget("user_account:set_up_authenticator") }}</a>{% endif %}
+<form class="account-signout" method="post" action="{{ prefix }}/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="account-button account-button-secondary" type="submit">{{ widget("user_account:sign_out") }}</button></form>
+<p><a class="account-danger" href="{{ prefix }}/close-account">{{ widget("user_account:close_account") }}</a></p>

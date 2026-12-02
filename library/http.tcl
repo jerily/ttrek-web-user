@@ -86,7 +86,7 @@ proc ::ttrek::web::user::render {config view token {extra {}} {requestContext {}
     set row [session $store $token]
     set user [authenticated $store $row]
     set copy [page_copy $requestContext]
-    set labels [lindex [dict get $copy copy] 1]
+    set labels [::ttrek::web::i18n::labels ttrek-web-user user_account $requestContext]
     set title [lindex [dict get $labels title_[string map {- _ / _} $view]] 1]
     set fields [dict merge [dict create title $title \
         view $view prefix [dict get $config -prefix] brand [dict get $config -config title] \
@@ -132,9 +132,8 @@ proc ::ttrek::web::user::render {config view token {extra {}} {requestContext {}
     set context [dict merge [dict get $config -config properties] $actions [text_fields $fields] $copy]
     if {[dict get $fields message] ne {}} {
         set html [::ttrek::web::i18n::render_markdown [dict getdef $requestContext i18n_mount {}] [dict get $fields message]]
-        dict set context message_html [list S $html]
+        ::ttrek::web::core::place_widget context user:message $html
     }
-    if {$view eq "account"} {dict set context widget_data [list M [dict merge $actions $copy]]}
     foreach key {collect_names collect_display_name collect_username} {
         dict set context $key [list BOOL [property $store $key]]
     }

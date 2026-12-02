@@ -1,5 +1,5 @@
 # Public configuration and navigation helpers, without account services.
-package require ttrek-web-core 0.2.10
+package require ttrek-web-core 0.2.11
 namespace eval ::ttrek::web::user {}
 
 # Evaluate only concrete requests. Generate the possible namespace grants from
