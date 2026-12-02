@@ -1,3 +1,4 @@
+package require ttrek-web-user::config 2.1
 namespace eval ::ttrek::web::user {}
 
 proc ::ttrek::web::user::safe_interp_accounts {prefix context operation args} {
@@ -12,14 +13,14 @@ proc ::ttrek::web::user::safe_interp_accounts {prefix context operation args} {
     }
     switch -- $operation {
         has_permission {
-            if {[llength $args] != 1 || ![regexp {^[a-z][a-z0-9_.:-]{0,127}$} [lindex $args 0]]} {
+            if {[llength $args] != 1} {
                 return -code error -errorcode {TTREK DATA 422} "Expected a permission name."
             }
-            return [expr {[lindex $args 0] in $grants}]
+            return [permission_granted $grants [lindex $args 0]]
         }
         add_group_member - remove_group_member {
-            if {$writer eq {} || "app.admin" ni $grants} {
-                return -code error -errorcode {TTREK DATA 403} "Group changes require an administrator's same-origin POST on the current app."
+            if {$writer eq {} || ![permission_granted $grants groups.manage]} {
+                return -code error -errorcode {TTREK DATA 403} "Group changes require groups.manage and a same-origin POST on the current app."
             }
             lassign $args group uid
             if {[llength $args] != 2 || ![regexp {^[a-z][a-z0-9_-]{0,63}$} $group] || $uid eq {}} {
@@ -42,4 +43,4 @@ proc ::ttrek::web::user::safe_interp_accounts {prefix context operation args} {
     return [dict create enabled $available login_url $url]
 }
 
-package provide ttrek-web-user::handler 1.1
+package provide ttrek-web-user::handler 1.2

@@ -86,4 +86,21 @@ test access-5 {the content adapter requires a signed-in account and the exact cu
         set result
     } finally {$router destroy}
 } -cleanup ::accesstest::cleanup -result {0 1 1 1 0 0 0}
+test wildcard-grants {exact and namespace grants match only concrete permissions} -body {
+    set result {}
+    foreach {grant permission} {
+        wiki.* wiki.edit wiki.* wiki.pages.publish wiki.* wiki wiki.* wikis.edit
+        wiki.edit wiki.publish * i18n.edit i18n.* wiki.edit wiki.pages.* wiki.edit
+    } {
+        lappend result [::ttrek::web::user::permission_granted [list $grant] $permission]
+    }
+    foreach name {* wiki.* {wiki.?} {}} {
+        lappend result [catch {::ttrek::web::user::permission_granted {*} $name}]
+    }
+    foreach grant {wiki* *.edit wiki.*.edit {wiki.?} {wiki.[abc]}} {
+        lappend result [catch {::ttrek::web::user::access_config {staff {}} [dict create staff $grant]}]
+    }
+    set result
+} -result {1 1 0 0 0 1 0 0 1 1 1 1 1 1 1 1 1}
+
 cleanupTests

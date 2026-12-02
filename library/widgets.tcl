@@ -26,7 +26,7 @@ proc ::ttrek::web::user::account_action_fields {config user public grants csrf r
     dict set fields mfa_enabled [list BOOL [dict getdef $public mfa_enabled 0]]
     dict set fields collect_profile [list BOOL [expr {[property $store collect_names] || [property $store collect_display_name] || [property $store collect_username]}]]
     dict set fields verification_emails_enabled [list BOOL [property $store verification_emails_enabled]]
-    dict set fields can_manage_users [list BOOL [expr {"users.manage" in $grants}]]
+    dict set fields can_manage_users [list BOOL [permission_granted $grants users.manage]]
     dict set fields google_enabled [list BOOL [dict get $config -config google_enabled]]
     dict set fields password_enabled [list BOOL [expr {$user eq {} || [has_password $user]}]]
     dict set fields google_linked [list BOOL [expr {$user ne {} && [google_linked $store [dict get $user id]]}]]

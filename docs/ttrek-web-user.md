@@ -22,12 +22,12 @@ Smoke validation exercises the enabled form with the draft mount prefix. Use `pr
 
 ## accounts has_permission permission
 
-Returns a boolean for the current app user. Signed-out users have no grants. For example, use `[accounts has_permission tickets.review]` to decide whether to show a review link. Protect the destination route with `{"access":{"permission":"tickets.review"}}`. The handler sees its permissions as of the start of the request.
+Pass a concrete permission name. The result is true when the current account has the exact grant, a matching namespace grant such as `tickets.*`, or the global grant `*`. Signed-out users have no grants. For example, use `[accounts has_permission tickets.review]` to decide whether to show a review link. Protect the destination route with `{"access":{"permission":"tickets.review"}}`. The handler sees its permissions as of the start of the request.
 
 ## accounts add_group_member group user_id
 ## accounts remove_group_member group user_id
 
-Use these commands from an `app.admin` route on a same-origin POST to the current live revision. Supply an existing user ID in this app and a group declared in its `etc/config.ini`. Both commands return an empty string on success and may be repeated.
+Use these commands from an `groups.manage` route on a same-origin POST to the current live revision. Supply an existing user ID in this app and a group declared in its `etc/config.ini`. Both commands return an empty string on success and may be repeated.
 
 ```ini
 [groups]
@@ -35,10 +35,10 @@ admin = owner@example.com
 reviewers =
 
 [permissions]
-admin = app.admin
+admin = *
 reviewers = tickets.review
 ```
 
 `accounts add_group_member reviewers $member_id` assigns the role. Runtime assignments survive relaunch and disappear when the group is removed. Email addresses listed in config grant membership independently. Edit config to revoke those memberships or to change the bootstrap administrator.
 
-Smoke validation grants the sample user the route's required permission. Membership changes are simulated for admin POST routes.
+Smoke validation grants the sample user the route's required permission. Membership changes are simulated for POST routes requiring `groups.manage`.

@@ -9,7 +9,7 @@ the same [groups and permissions](access.md) configuration:
 admin = mira@example.com
 
 [permissions]
-admin = users.manage, forum.moderate, wiki.edit, blog.edit
+admin = *
 ```
 
 Synchronize the configuration through the host's initialization or maintenance

@@ -10,7 +10,7 @@ admin = mira@example.com, rowan@example.com
 moderator = alex@example.com
 
 [permissions]
-admin = forum.moderate
+admin = *
 moderator = forum.moderate
 ```
 
@@ -27,8 +27,9 @@ memberships, and permission grants in one transaction. Removing an email, group,
 or permission and syncing again revokes that access. An empty configuration
 removes all grants for the tenant. Repeated syncs are safe. Other tenants are
 untouched. Group names use lowercase letters, digits, underscores, and hyphens;
-permission names also allow dots and colons. There are no wildcard grants or
-implicit privileges attached to the name `admin`.
+permission names also allow dots and colons. Grant `*` for all permissions, or a trailing namespace wildcard such as
+`wiki.*` for all permissions beginning with `wiki.`. Request a specific name
+such as `wiki.edit` in every permission check.
 
 Membership is stored using the account package's keyed email index, not plaintext
 addresses. This lets a site configure its first administrator before that person
@@ -44,7 +45,7 @@ if {$user ne {} && [::ttrek::web::user::has_permission $store [dict get $user id
 ```
 
 `groups $store $userId` returns sorted group names; `permissions $store $userId`
-returns their combined, deduplicated permission names. `has_permission` returns a
+returns their combined, deduplicated grants, including any wildcard patterns. `has_permission` returns a
 boolean. They read current account state and grants rather than permissions saved
 in cookies, so a successful sync takes effect on the next request, including
 existing sessions. Anonymous, unverified, inactive and deleted accounts have no
@@ -82,5 +83,4 @@ call. The content packages use the same policy to generate edit/create links and
 to authorize GET/POST editor routes. A valid CSRF token alone does not grant access.
 
 `users.manage` grants the [user administration directory](admin.md), linked from
-Account. Add it explicitly to the administrator group; forum moderation and
-content editing permissions do not grant access to this page.
+Account. A global grant includes this permission.

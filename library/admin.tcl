@@ -123,7 +123,7 @@ proc ::ttrek::web::user::admin_users {config request context params} {
         if {$current eq {}} {return [sign_in_redirect $config $request]}
         set store [dict get $config -store]
         set grants [permissions $store [dict get $current id]]
-        if {"users.manage" ni $grants} {fail 403 "User management permission is required."}
+        if {![permission_granted $grants users.manage]} {fail 403 "User management permission is required."}
         set query [admin_query $request]
         set sort [dict get $query sort]
         set page [admin_user_rows $store [dict get $query page] $sort]

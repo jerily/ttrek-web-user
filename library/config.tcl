@@ -2,6 +2,21 @@
 package require ttrek-web-core 0.2.10
 namespace eval ::ttrek::web::user {}
 
+# Evaluate only concrete requests. Generate the possible namespace grants from
+# the requested name so stored values never act as arbitrary glob patterns.
+proc ::ttrek::web::user::permission_granted {grants permission} {
+    if {![regexp {^[a-z][a-z0-9_.:-]{0,127}$} $permission]} {
+        throw {TTREK DATA 422} "Expected a specific permission name."
+    }
+    if {"*" in $grants || $permission in $grants} {return 1}
+    set dot [string first . $permission]
+    while {$dot >= 0 && $dot < [string length $permission] - 1} {
+        if {"[string range $permission 0 $dot]*" in $grants} {return 1}
+        set dot [string first . $permission [expr {$dot + 1}]]
+    }
+    return 0
+}
+
 proc ::ttrek::web::user::access_config {groups permissions} {
     set result [dict create groups {} permissions {}]
     dict for {group addresses} $groups {
@@ -19,7 +34,7 @@ proc ::ttrek::web::user::access_config {groups permissions} {
         foreach name [split $names ,] {
             set name [string trim $name]
             if {$name eq {}} {continue}
-            if {![regexp {^[a-z][a-z0-9_.:-]{0,127}$} $name]} {error "invalid permission: $name"}
+            if {$name ne "*" && ([string length $name] > 128 || ![regexp {^[a-z][a-z0-9_.:-]*(?:\.\*)?$} $name])} {error "invalid permission: $name"}
             lappend grants $name
         }
         dict set result permissions $group [lsort -unique $grants]
@@ -39,4 +54,4 @@ proc ::ttrek::web::user::email {value} {
 proc ::ttrek::web::user::fail {status message} {return -code error -errorcode [list WEB USER $status] $message}
 
 source [file join [file dirname [info script]] navigation.tcl]
-package provide ttrek-web-user::config 2.0
+package provide ttrek-web-user::config 2.1

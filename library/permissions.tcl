@@ -59,7 +59,7 @@ proc ::ttrek::web::user::permissions {store uid} {
 }
 
 proc ::ttrek::web::user::has_permission {store uid permission} {
-    expr {$permission in [permissions $store $uid]}
+    permission_granted [permissions $store $uid] $permission
 }
 
 # Write an account assignment after the host has authorized the actor and the groups.
