@@ -38,7 +38,7 @@ proc ::ttrek::web::user::password_hash {value {config {}}} {
     set minimum [dict get $config password_min_length]
     set bytes [encoding convertto utf-8 $value]
     if {[string length $value] < $minimum || [string length $bytes] > 72 || [string first \x00 $value] >= 0} {
-        fail 400 "Password must contain at least $minimum characters, at most 72 UTF-8 bytes, and no NUL characters."
+        fail_message 400 password_constraints [list %count% $minimum]
     }
     package require bcrypt
     ::bcrypt::hashpw $value [::bcrypt::gensalt [dict get $config bcrypt_cost]]

@@ -1,4 +1,4 @@
-package require -exact ttrek-web-user::manifest 2.0.4
+package require -exact ttrek-web-user::manifest 2.0.5
 package require ttrek-web-user::config 2.1
 package require ttrek-web-user::request
 #
@@ -8,6 +8,7 @@ package require ttrek-web-user::request
 
 # Load the account package and its storage dependencies.
 package require Tcl
+package require ttrek-web-i18n 0.1.3
 package require tpersist 0.1.12
 namespace eval ::ttrek::web::user {
     variable root [file dirname [file dirname [info script]]]
@@ -20,4 +21,4 @@ namespace eval ::ttrek::web::user {
     }
     unset name module
 }
-package provide ttrek-web-user 2.0.4
+package provide ttrek-web-user 2.0.5

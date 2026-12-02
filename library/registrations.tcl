@@ -29,7 +29,7 @@ proc ::ttrek::web::user::insert_account {store values} {
         db_transaction [dict get $store -connection] {insert $store web_user_users $values}
     } message opts]} {
         if {[one $store web_user_users [dict create email_key [dict get $values email_key]]] ne {}} {
-            fail 409 "Registration was already completed. Sign in or recover your password."
+            fail_message 409 registration_completed
         }
         check_username $store [dict get $values username]
         return -options $opts $message
@@ -66,7 +66,7 @@ proc ::ttrek::web::user::action_register {config row fields} {
     set emailKey [email_key $store $address]
     set send [expr {[property $store verification_emails_enabled] &&
         ([dict get $config -config email_enabled] || [property $store show_verification_codes])}]
-    set result [dict create view verify message {If registration is available, use the verification code sent to your email.} debug_code {} delivery {}]
+    set result [dict create view verify message registration_requested debug_code {} delivery {}]
     set uid {}
     set code [verification_code]
     if {[one $store web_user_users [dict create email_key $emailKey]] eq {}} {
@@ -94,14 +94,14 @@ proc ::ttrek::web::user::action_verify {config row fields} {
     set store [dict get $config -store]
     set uid [dict get $row uid]
     set kind [dict get $row kind]
-    if {$kind ni {verify verify-email google-verify}} {fail 400 "Invalid or expired code."}
+    if {$kind ni {verify verify-email google-verify}} {fail_message 400 invalid_or_expired_code}
     check_code $store $row $kind [dict get $fields code]
     if {$kind eq "google-verify"} {
         return [google_complete $config $row [pending_google_identity $store $row] login {} 1]
     }
     if {$kind eq "verify"} {
         set pending [registration $store $uid]
-        if {$pending eq {}} {fail 400 "Invalid or expired code."}
+        if {$pending eq {}} {fail_message 400 invalid_or_expired_code}
         if {[property $store collect_username] && [dict exists $fields username]} {
             dict set pending username [username_field $store $fields]
         }
@@ -114,16 +114,16 @@ proc ::ttrek::web::user::action_verify {config row fields} {
     }
     if {$kind eq "verify-email"} {
         set user [user_by_id $store $uid]
-        if {$user eq {} || ![dict get $user active]} {fail 400 "Invalid or expired code."}
+        if {$user eq {} || ![dict get $user active]} {fail_message 400 invalid_or_expired_code}
         save_user $store $user {verified 1}
     }
-    dict create token [rotate $store $row anon] view login message {Email verified. You can now sign in.} debug_code {} delivery {}
+    dict create token [rotate $store $row anon] view login message email_verified debug_code {} delivery {}
 }
 
 # Replace only this browser's verification code, preserving its chosen credentials.
 proc ::ttrek::web::user::action_resend_verification {config row fields} {
     set store [dict get $config -store]
-    if {![property $store verification_emails_enabled]} {fail 403 "Verification emails are disabled."}
+    if {![property $store verification_emails_enabled]} {fail_message 403 verification_emails_are_disabled}
     set uid [dict get $row uid]
     set kind [dict get $row kind]
     if {$kind eq "google-verify"} {
@@ -140,9 +140,9 @@ proc ::ttrek::web::user::action_resend_verification {config row fields} {
         if {$subject ne {} && (![dict get $subject active] || [dict get $subject verified])} {set subject {}}
         set kind verify-email
     } else {set subject {}}
-    if {$subject eq {}} {fail 400 "Start registration again or sign in to verify your email."}
+    if {$subject eq {}} {fail_message 400 restart_verification}
     set address [unseal $store [dict get $subject email] [list email $uid]]
     set code [verification_code]
     dict create token [rotate $store $row $kind $uid $code] view verify \
-        message {A new verification code has been requested.} debug_code $code delivery [list verify $address $code]
+        message verification_requested debug_code $code delivery [list verify $address $code]
 }

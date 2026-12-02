@@ -50,11 +50,11 @@ proc ::ttrek::web::user::captcha_key {store context id} {tag $store $id [list fo
 proc ::ttrek::web::user::issue_form_captcha {config view token context} {
     set store [dict get $config -store]
     set row [session $store $token]
-    if {$row eq {}} {fail 401 "Session expired. Reload the form."}
+    if {$row eq {}} {fail_message 401 session_expired_reload_the_form}
     throttle $store [list captcha-image [dict get $config -prefix] [peer $context]] [property $store browse_limit]
     set binding [captcha_context $config $view $row]
     set ttl [expr {min([property $store captcha_ttl], [dict get $row expires] - [clock seconds])}]
-    if {$ttl < 1} {fail 401 "Session expired. Reload the form."}
+    if {$ttl < 1} {fail_message 401 session_expired_reload_the_form}
     set challenge [::tcaptcha::create -mac [dict get $store -mac] -context $binding -ttl $ttl \
         -length [property $store captcha_length] -letters [property $store captcha_letters]]
     set state [dict get $challenge state]
@@ -99,7 +99,7 @@ proc ::ttrek::web::user::form_response {config view token context {extra {}} {st
     if {$needsCaptcha} {
         set extra [dict merge $extra [issue_form_captcha $config $view $token $context]]
     }
-    set response [render $config $view $token $extra]
+    set response [render $config $view $token $extra $context]
     dict set response statusCode $status
     if {$token eq {}} {return $response}
     set_cookie $config $response $token

@@ -3,6 +3,8 @@ const eye = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke=
 for (const input of document.querySelectorAll('.account-panel input[type=password], [data-account-password]')) {
   const label = input.closest('label');
   if (!label || label.parentElement.classList.contains('account-password')) continue;
+  const hints = input.closest('[data-show-password]')?.dataset;
+  if (!hints) continue;
   const wrapper = document.createElement('div');
   wrapper.className = 'account-password';
   label.before(wrapper);
@@ -11,14 +13,14 @@ for (const input of document.querySelectorAll('.account-panel input[type=passwor
   toggle.type = 'button';
   toggle.className = 'account-eye';
   toggle.innerHTML = eye;
-  toggle.setAttribute('aria-label', 'Show ' + label.textContent.trim().toLowerCase());
+  toggle.setAttribute('aria-label', hints.showPassword);
   toggle.setAttribute('aria-pressed', 'false');
-  toggle.title = 'Show password';
+  toggle.title = hints.showPassword;
   toggle.addEventListener('click', () => {
     const reveal = input.type === 'password';
     input.type = reveal ? 'text' : 'password';
     toggle.setAttribute('aria-pressed', String(reveal));
-    toggle.title = reveal ? 'Hide password' : 'Show password';
+    toggle.title = reveal ? hints.hidePassword : hints.showPassword;
   });
   wrapper.append(toggle);
 }

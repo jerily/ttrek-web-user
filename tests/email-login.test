@@ -61,7 +61,7 @@ test email-login-2 {production responses do not disclose eligibility; new addres
         set ::authtest::cookie {}; set ::authtest::csrf {}; set ::authtest::delivered {}
         lappend statuses [::emaillogintest::start $address]
         set html [dict get $::authtest::last body]
-        regexp {<p role="status">([^<]+)</p>} $html -> message
+        regexp {<div role="status"><p>([^<]+)</p>} $html -> message
         lappend messages $message
         if {[string match {*local-code*} $html]} {error "Production code leak"}
         if {$address eq "inactive@example.com"} {

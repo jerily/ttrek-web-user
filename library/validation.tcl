@@ -39,5 +39,5 @@ proc ::ttrek::web::user::validate_form {request fields operation} {
     dict set request httpMethod [dict get $request method]
     set normalized [::topenapi::from_twebserver $request [dict create fields $fields]]
     set result [::topenapi::validate_request $normalized $operation]
-    if {![dict get $result valid]} {fail 400 "Form fields are missing or invalid."}
+    if {![dict get $result valid]} {fail_message 400 invalid_form}
 }

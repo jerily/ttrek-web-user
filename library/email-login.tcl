@@ -19,10 +19,10 @@ proc ::ttrek::web::user::action_email_login {config row fields} {
         set next [session $store $token]
         set address [seal $store $address [list email-login [dict get $next id]]]
         if {[::tsession::sql::update [dict get $store -sessions] [dict get $next id] \
-            [dict create email_login_address $address]] != 1} {fail 409 "Session changed; request a new code."}
+            [dict create email_login_address $address]] != 1} {fail_message 409 session_changed_request_a_new_code}
     }
     return [dict create token $token \
-        view email-login/verify message {If this email can be used, a sign-in code is on its way. Enter it below in this browser.} \
+        view email-login/verify message email_login_requested \
         debug_code $code delivery $delivery]
 }
 
@@ -31,7 +31,7 @@ proc ::ttrek::web::user::email_mark_session {store token when {pending 0}} {
     set row [session $store $token]
     if {[::tsession::sql::update [dict get $store -sessions] [dict get $row id] \
         [dict create email_verified_at $when email_login_pending $pending]] != 1} {
-        fail 409 "Session changed; sign in again."
+        fail_message 409 session_changed_sign_in_again
     }
 }
 
@@ -64,7 +64,7 @@ proc ::ttrek::web::user::action_email_login_verify {config row fields} {
 # A verified email challenge satisfies the first factor for either email flow.
 proc ::ttrek::web::user::sign_in_with_verified_email {store row user} {
     if {$user eq {} || ![dict get $user active]} {
-        fail 400 "Invalid or expired code."
+        fail_message 400 invalid_or_expired_code
     }
     set kind [expr {[dict get $user mfa_secret] eq {} ? "auth" : "two-factor"}]
     # A valid email code proves ownership; an enrolled authenticator is still required.

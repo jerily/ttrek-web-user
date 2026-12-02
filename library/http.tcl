@@ -81,17 +81,17 @@ proc ::ttrek::web::user::text_fields {values} {
     return $result
 }
 # Render the selected form with escaped account data.
-proc ::ttrek::web::user::render {config view token {extra {}}} {
+proc ::ttrek::web::user::render {config view token {extra {}} {requestContext {}}} {
     set store [dict get $config -store]
     set row [session $store $token]
     set user [authenticated $store $row]
-    set fields [dict merge [dict create title [string totitle [string map {- { } / { }} $view]] \
+    set copy [page_copy $requestContext]
+    set labels [lindex [dict get $copy copy] 1]
+    set title [lindex [dict get $labels title_[string map {- _ / _} $view]] 1]
+    set fields [dict merge [dict create title $title \
         view $view prefix [dict get $config -prefix] brand [dict get $config -config title] \
         csrf [csrf_token $config $token] message {} debug_code {} email {} first_name {} last_name {} display_name {} username {} qr {} secret {} captcha_png {} captcha_id {} return_query {}] $extra]
     set usernameConflict 0
-    if {$view eq "email-login"} {dict set fields title {Sign in with email}}
-    if {$view eq "email-login/verify"} {dict set fields title {Check your email}}
-    if {$view eq "google/link"} {dict set fields title {Link Google account}}
     if {[dict exists $extra username_conflict]} {set usernameConflict [dict get $extra username_conflict]}
     set public {}
     if {$user ne {}} {
@@ -129,8 +129,12 @@ proc ::ttrek::web::user::render {config view token {extra {}}} {
     dict set fields totp_digits [property $store totp_digits]
     set grants [permissions $store [dict getdef $user id {}]]
     set actions [account_action_fields $config $user $public $grants [dict get $fields csrf] [dict get $fields return_query]]
-    set context [dict merge [dict get $config -config properties] $actions [text_fields $fields]]
-    if {$view eq "account"} {dict set context widget_data [list M $actions]}
+    set context [dict merge [dict get $config -config properties] $actions [text_fields $fields] $copy]
+    if {[dict get $fields message] ne {}} {
+        set html [::ttrek::web::i18n::render_markdown [dict getdef $requestContext i18n_mount {}] [dict get $fields message]]
+        dict set context message_html [list S $html]
+    }
+    if {$view eq "account"} {dict set context widget_data [list M [dict merge $actions $copy]]}
     foreach key {collect_names collect_display_name collect_username} {
         dict set context $key [list BOOL [property $store $key]]
     }
@@ -184,6 +188,7 @@ proc ::ttrek::web::user::form_error {config view token context fields message st
                 throttle $store [list browse [peer $context]] [property $store browse_limit]
                 set token [new_session $store]
             } trap {WEB USER} {message opts} {
+                set message [error_copy $context $opts]
                 set status [lindex [dict get $opts -errorcode] 2]
             }
         }
@@ -200,7 +205,7 @@ proc ::ttrek::web::user::form_error {config view token context fields message st
         return [form_response $config $view $token $context $extra $status $needsCaptcha]
     } trap {WEB CORE} {message opts} - trap {WEB USER} {message opts} {
         # A CAPTCHA issuance limit must also stay HTML, without another issuance.
-        dict set extra message $message
+        dict set extra message [error_copy $context $opts]
         dict set extra reload_form 1
         return [form_response $config $view $token $context $extra [lindex [dict get $opts -errorcode] 2] 0]
     }
@@ -250,7 +255,7 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
             return [form_response $config $view $token $context]
         }
         set fields [::ttrek::web::core::form $request [property $store form_max_bytes]]
-        if {$row eq {} || ![dict exists $fields csrf] || ![csrf $config verify $request $context [dict get $fields csrf]]} {fail 403 "Invalid CSRF token. Reload the form."}
+        if {$row eq {} || ![dict exists $fields csrf] || ![csrf $config verify $request $context [dict get $fields csrf]]} {fail_message 403 reload_form_csrf}
         set operation [dict get $config -operations $view]
         set current [authenticated $store $row]
         if {$current ne {} && ![has_password $current] && $view in {change-password close-account two-factor/setup two-factor/disable}} {
@@ -259,7 +264,7 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
         if {[honeypot_required $store $view]} {
             foreach {name expected} {page_note {} page_layout standard} {
                 if {![dict exists $fields $name] || [dict get $fields $name] ne $expected} {
-                    fail 400 "Form fields are missing or invalid."
+                    fail_message 400 invalid_form
                 }
                 dict unset fields $name
             }
@@ -295,12 +300,12 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
             }
             set limit [tag $store [dict get $row id] $purpose]
             if {[increment_limit $store $limit [dict get $row expires]] > [property $store challenge_limit]} {
-                fail 429 "Too many attempts. Start a new challenge."
+                fail_message 429 too_many_attempts_start_a_new_challenge
             }
         }
         if {[captcha_required $config $view $context] && ![check_form_captcha $config $view $row $fields]} {
             return [form_response $config $view $token $context \
-                [redisplay_fields $fields {Enter the characters in the new image. The previous answer was missing, incorrect, or expired.}] 400 1]
+                [redisplay_fields $fields [message_copy $context captcha_retry]] 400 1]
         }
         if {$view eq "email-login"} {
             set cooldown $store
@@ -309,9 +314,9 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
         }
         db_transaction [dict get $store -connection] {
             set fresh [session $store $token]
-            if {$fresh eq {}} {fail 401 "Session expired. Reload the form."}
+            if {$fresh eq {}} {fail_message 401 session_expired_reload_the_form}
             if {$setupConfirm && [dict get $fresh pending_secret] ne [dict get $row pending_secret]} {
-                fail 409 "Authenticator setup changed. Reload the form."
+                fail_message 409 authenticator_setup_changed
             }
             set passwordCheck [expr {$view eq "login"}]
             set result [{*}$handler $config $fresh $fields]
@@ -334,7 +339,7 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
             $view in {profile change-password two-factor/setup two-factor/disable}} {
             return [set_cookie $config [redirect [dict get $config -account-home]] $token]
         }
-        set extra [dict create message [dict get $result message] debug_code [dict get $result debug_code]]
+        set extra [dict create message [message_copy $context [dict get $result message]] debug_code [dict get $result debug_code]]
         return [form_response $config [dict get $result view] $token $context $extra]
     } trap {WEB CORE} {message opts} - trap {WEB USER} {message opts} {
         set status [lindex [dict get $opts -errorcode] 2]
@@ -346,7 +351,7 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
                 set needsCaptcha [expr {$failures >= [property $store login_captcha_after] - 1}]
             }
         }
-        return [form_error $config $view $token $context $fields $message $status \
+        return [form_error $config $view $token $context $fields [error_copy $context $opts] $status \
             [lindex [dict get $opts -errorcode] 3] $needsCaptcha]
     }
 }

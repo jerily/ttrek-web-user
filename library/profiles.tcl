@@ -11,11 +11,11 @@ proc ::ttrek::web::user::name_fields {store fields} {
     if {[property $store collect_display_name]} {lappend required display_name}
     foreach key $required {
         if {$key eq "display_name" && (![dict exists $fields $key] || [string trim [dict get $fields $key]] eq {})} {dict set names $key {}; continue}
-        if {![dict exists $fields $key]} {fail 400 "Enter the requested profile names."}
+        if {![dict exists $fields $key]} {fail_message 400 profile_names_required}
         set maximum [expr {$key eq "display_name" ? 80 : 100}]
         set value [string trim [dict get $fields $key]]
         if {$value eq {} || [string length $value] > $maximum || [regexp {[\x00-\x1f\x7f]} $value]} {
-            fail 400 "Profile names must contain 1 to $maximum characters and no control characters."
+            fail_message 400 profile_name_constraints [list %count% $maximum]
         }
         dict set names $key $value
     }
@@ -54,14 +54,15 @@ proc ::ttrek::web::user::profile_decode {store uid row} {
 }
 
 # Public consumers receive a display name and handle, never email or surname.
-proc ::ttrek::web::user::public_profile {store uid} {
-    set displayName Member
+proc ::ttrek::web::user::public_profile {store uid {fallback {}}} {
+    if {$fallback eq {}} {set fallback [lindex [dict get [bundled_copy user_account] member] 1]}
+    set displayName $fallback
     set username {}
     if {$uid ne {}} {
         set user [user_by_id $store $uid]
         if {$user ne {} && [dict get $user active]} {
             set names [profile_names $store $uid]
-            set displayName [profile_display_name $names]
+            set displayName [profile_display_name $names $fallback]
             set username [dict get $user username]
         }
     }
@@ -69,20 +70,20 @@ proc ::ttrek::web::user::public_profile {store uid} {
 }
 
 # Prefer an explicit public name, then a first name, without exposing surnames.
-proc ::ttrek::web::user::profile_display_name {names} {
+proc ::ttrek::web::user::profile_display_name {names fallback} {
     foreach key {display_name first_name} {
         if {[dict get $names $key] ne {}} {return [dict get $names $key]}
     }
-    return Member
+    return $fallback
 }
 
 # Normalize an optional public handle; email remains the sign-in identifier.
 proc ::ttrek::web::user::username_field {store fields} {
     if {![property $store collect_username]} {return {}}
-    if {![dict exists $fields username]} {fail 400 "Enter a username."}
+    if {![dict exists $fields username]} {fail_message 400 username_required}
     set value [string tolower [string trim [dict get $fields username]]]
     if {![regexp {^[a-z][a-z0-9_]{2,31}$} $value]} {
-        fail 400 "Username must start with a letter and contain 3–32 letters, digits, or underscores."
+        fail_message 400 username_constraints
     }
     return $value
 }
@@ -92,6 +93,6 @@ proc ::ttrek::web::user::check_username {store username {uid {}}} {
     if {$username eq {}} {return}
     set owner [one $store web_user_users [dict create username $username]]
     if {$owner ne {} && [dict get $owner id] ne $uid} {
-        return -code error -errorcode {WEB USER 409 USERNAME} "That username is already in use. Choose another username."
+        fail_message 409 username_conflict {} USERNAME
     }
 }

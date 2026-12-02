@@ -38,7 +38,7 @@ authenticator secrets, session tokens or accounts from another tenant. Responses
 are private and uncached. Query parameters accept a positive `page` number and
 `sort=last_login`, `sort=last_visit`, or `sort=registered`.
 
-The page extends the mount's configured `page.html.jinja` and can be customized
+The page extends the mount's configured `layout-page.html.jinja` and can be customized
 through the `admin-users.html.jinja` named template. It supplies `admin_view`,
 `can_manage_users` and `signed_in` as true typed booleans; the regular account
 form supplies `admin_view` as false. The package serves scoped styling at

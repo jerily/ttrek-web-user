@@ -35,7 +35,7 @@ proc ::ttrek::web::user::new_session {store {kind anon} {uid {}} {code {}} {stay
 # Delete a challenge exactly once or report a concurrent completion.
 proc ::ttrek::web::user::consume {store row} {
     request_mutating
-    if {[::tsession::sql::delete [dict get $store -sessions] [dict get $row id]] != 1} {fail 409 "This request was already completed."}
+    if {[::tsession::sql::delete [dict get $store -sessions] [dict get $row id]] != 1} {fail_message 409 this_request_was_already_completed}
 }
 # Replace the current session with fresh credentials.
 proc ::ttrek::web::user::rotate {store row kind {uid {}} {code {}} {staySignedIn 0}} {
@@ -53,7 +53,7 @@ proc ::ttrek::web::user::public_user {store user args} {
     if {[llength $args]} {
         set names [profile_decode $store [dict get $user id] [lindex $args 0]]
     } else {set names [profile_names $store [dict get $user id]]}
-    set displayName [profile_display_name $names]
+    set displayName [profile_display_name $names [lindex [dict get [bundled_copy user_account] member] 1]]
     dict merge $names [dict create display_name $displayName username [dict get $user username] id [dict get $user id] email [unseal $store [dict get $user email] [list email [dict get $user id]]] \
         email_verified [dict get $user verified] mfa_enabled [expr {[dict get $user mfa_secret] ne {}}]]
 }
@@ -88,7 +88,7 @@ proc ::ttrek::web::user::throttle {store subject maximum} {
     set bucket [expr {[clock seconds] / $window}]
     set id [tag $store [list $subject $bucket] limit]
     if {[increment_limit $store $id [expr {($bucket + 1) * $window}]] > $maximum} {
-        fail 429 "Too many attempts. Try again later."
+        fail_message 429 too_many_attempts_try_again_later
     }
 }
 # Atomically increment a persistent counting bucket.

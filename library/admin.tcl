@@ -5,16 +5,16 @@ proc ::ttrek::web::user::admin_query {request} {
         set query [::ttrek::web::core::form [dict create headers {content-type application/x-www-form-urlencoded} \
             body [dict get $request queryString]] 2048]
         dict for {key value} $query {
-            if {$key ni {page sort}} {fail 400 "Unknown query parameter."}
+            if {$key ni {page sort}} {fail_message 400 unknown_query_parameter}
             dict set result $key $value
         }
     }
-    if {![regexp {^[1-9][0-9]{0,6}$} [dict get $result page]]} {fail 400 "Invalid page number."}
+    if {![regexp {^[1-9][0-9]{0,6}$} [dict get $result page]]} {fail_message 400 invalid_page_number}
     admin_sort_column [dict get $result sort]
     return $result
 }
 proc ::ttrek::web::user::admin_sort_column {sort} {
-    if {$sort ni {last_login last_visit registered}} {fail 400 "Invalid user order."}
+    if {$sort ni {last_login last_visit registered}} {fail_message 400 invalid_user_order}
     dict get {last_login last_login_at last_visit last_seen_at registered created_at} $sort
 }
 
@@ -27,7 +27,7 @@ proc ::ttrek::web::user::admin_user_rows {store page {sort last_login}} {
     set count [db_where [db_select web_user_users -columns [list [db_alias [db_count] total]]] $filter]
     set total [dict get [lindex [dict get [db_execute $connection $count] rows] 0] total]
     set pages [expr {max(1, ($total + 49) / 50)}]
-    if {$page > $pages} {fail 404 "Page not found."}
+    if {$page > $pages} {fail_message 404 page_not_found}
     set columns {id email email_key username active verified created_at last_login_at last_seen_at last_email_login_at}
     lappend columns [db_alias [db_ne [db_col mfa_secret] [db_value {} -type text]] mfa_enabled]
     lappend columns [db_alias [db_ne [db_col password] [db_value {} -type text]] password_enabled]
@@ -38,7 +38,7 @@ proc ::ttrek::web::user::admin_user_rows {store page {sort last_login}} {
 }
 
 # Fetch profile and configured group data only for the selected page, in batches.
-proc ::ttrek::web::user::admin_user_fields {store items} {
+proc ::ttrek::web::user::admin_user_fields {store items notRecorded} {
     if {$items eq {}} {return {}}
     set connection [dict get $store -connection]
     set ids [lmap row $items {db_value [dict get $row id] -type text}]
@@ -97,7 +97,7 @@ proc ::ttrek::web::user::admin_user_fields {store items} {
         foreach {name column} {last_login last_login_at last_visit last_seen_at last_email_login last_email_login_at} {
             set seconds [dict get $row $column]
             set date {}
-            set label {Not recorded}
+            set label $notRecorded
             set day {}
             set time {}
             if {$seconds > 0} {
@@ -123,19 +123,22 @@ proc ::ttrek::web::user::admin_users {config request context params} {
         if {$current eq {}} {return [sign_in_redirect $config $request]}
         set store [dict get $config -store]
         set grants [permissions $store [dict get $current id]]
-        if {![permission_granted $grants users.manage]} {fail 403 "User management permission is required."}
+        if {![permission_granted $grants users.manage]} {fail_message 403 user_management_permission_is_required}
         set query [admin_query $request]
         set sort [dict get $query sort]
         set page [admin_user_rows $store [dict get $query page] $sort]
         set prefix [dict get $config -prefix]
-        set fields [text_fields [dict create title {Manage users} brand [dict get $config -config title] \
+        set copy [page_copy $context]
+        set labels [lindex [dict get $copy copy] 1]
+        set title [lindex [dict get $labels manage_users] 1]
+        set fields [text_fields [dict create title $title brand [dict get $config -config title] \
             prefix $prefix assets [dict get $config -config assets_url] \
             page [dict get $page page] pages [dict get $page pages] total [dict get $page total] \
             sort $sort previous_url {} next_url {}]]
         if {[dict get $page page] > 1} {dict set fields previous_url [list S $prefix/admin/users?sort=$sort&page=[expr {[dict get $page page] - 1}]]}
         if {[dict get $page page] < [dict get $page pages]} {dict set fields next_url [list S $prefix/admin/users?sort=$sort&page=[expr {[dict get $page page] + 1}]]}
-        set fields [dict merge [dict get $config -config properties] $fields]
-        dict set fields users [list L [admin_user_fields $store [dict get $page items]]]
+        set fields [dict merge [dict get $config -config properties] $fields $copy]
+        dict set fields users [list L [admin_user_fields $store [dict get $page items] [lindex [dict get $labels not_recorded] 1]]]
         dict set fields permissions [list L [lmap grant $grants {list S $grant}]]
         dict set fields signed_in {BOOL 1}
         dict set fields editing {BOOL 0}
@@ -146,7 +149,7 @@ proc ::ttrek::web::user::admin_users {config request context params} {
         ::ttrek::web::core::response 200 [render_template $config admin-users.html.jinja \
             [::tjson::typed_to_json [list M $fields]]]
     } trap {WEB CORE} {message options} - trap {WEB USER} {message options} {
-        ::ttrek::web::core::response [lindex [dict get $options -errorcode] 2] $message {text/plain; charset=utf-8}
+        ::ttrek::web::core::response [lindex [dict get $options -errorcode] 2] [error_copy $context $options] {text/plain; charset=utf-8}
     }
 }
 

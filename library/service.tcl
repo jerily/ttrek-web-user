@@ -13,9 +13,9 @@ proc ::ttrek::web::user::action_login {config row fields} {
         # Match a normal password verification's work for an unknown address.
         package require bcrypt
         ::bcrypt::hashpw [random_token] [::bcrypt::gensalt [property $store bcrypt_cost]]
-        fail 401 "Invalid email or password."
+        fail_message 401 invalid_email_or_password
     }
-    if {![password_ok $store $user [dict get $fields password]] || ![dict get $user active]} {fail 401 "Invalid email or password."}
+    if {![password_ok $store $user [dict get $fields password]] || ![dict get $user active]} {fail_message 401 invalid_email_or_password}
     set kind [expr {[dict get $user mfa_secret] eq {} ? "auth" : "two-factor"}]
     set changes {}
     if {$kind eq "auth"} {set changes [dict create last_login_at [clock seconds] last_seen_at [clock seconds]]}
@@ -41,7 +41,7 @@ proc ::ttrek::web::user::action_forgot {config row fields} {
     }
     dict set result token [rotate $store $row reset $uid $code]
     dict set result view reset
-    dict set result message {If the account exists, use the password reset code sent to your email.}
+    dict set result message reset_requested
     return $result
 }
 
@@ -52,14 +52,14 @@ proc ::ttrek::web::user::action_reset {config row fields} {
     set result [dict create message {} debug_code {} delivery {}]
     check_code $store $row reset [dict get $fields code]
     set user [user_by_id $store $uid]
-    if {$user eq {} || ![has_password $user]} {fail 400 "Invalid or expired code."}
+    if {$user eq {} || ![has_password $user]} {fail_message 400 invalid_or_expired_code}
     set hash [password_hash [dict get $fields password] [dict get $store -config]]
     save_user $store $user [dict create password [seal $store $hash [list password-hash $uid]] verified 1]
     # Reset does not remove MFA and never signs the browser in automatically.
     revoke $store $uid
     dict set result token [new_session $store]
     dict set result view login
-    dict set result message {Password changed. Sign in again.}
+    dict set result message password_changed_sign_in_again
     dict set result delivery [notification $store $user password-changed]
     return $result
 }
@@ -69,7 +69,7 @@ proc ::ttrek::web::user::action_change_password {config row fields} {
     set store [dict get $config -store]
     set user [require_user $store $row]
     confirm_credentials $store $row $user [field_or_empty $fields current_password]
-    if {[dict get $fields password] ne [dict get $fields confirm_password]} {fail 400 "New passwords do not match."}
+    if {[dict get $fields password] ne [dict get $fields confirm_password]} {fail_message 400 new_passwords_do_not_match}
     set hash [password_hash [dict get $fields password] [dict get $store -config]]
     set uid [dict get $user id]
     save_user $store $user [dict create password [seal $store $hash [list password-hash $uid]]]
@@ -77,7 +77,7 @@ proc ::ttrek::web::user::action_change_password {config row fields} {
     # Keep this authenticated browser signed in with a fresh token. MFA settings
     # and replay state remain unchanged; all old sessions/challenges are revoked.
     return [dict create token [new_session $store auth $uid {} [session_persistent $row]] view account \
-        message {Password changed. Other sessions were signed out.} debug_code {} \
+        message password_changed debug_code {} \
         delivery [notification $store $user password-changed]]
 }
 
@@ -98,10 +98,10 @@ proc ::ttrek::web::user::action_close_account {config row fields} {
     remove $store web_user_profiles [dict create id $uid]
     remove $store web_user_identities [dict create uid $uid]
     if {[remove $store web_user_users [dict create id $uid revision [dict get $user revision]]] != 1} {
-        fail 409 "Account changed; retry the request."
+        fail_message 409 account_changed_retry_the_request
     }
     return [dict create token [new_session $store] view login \
-        message {Your account has been closed.} debug_code {} delivery {}]
+        message your_account_has_been_closed debug_code {} delivery {}]
 }
 
 # Complete the pending authenticator challenge without permitting replay.
@@ -109,14 +109,13 @@ proc ::ttrek::web::user::action_two_factor {config row fields} {
     set store [dict get $config -store]
     set uid [dict get $row uid]
     set result [dict create message {} debug_code {} delivery {}]
-    if {[dict get $row kind] ne "two-factor"} {fail 401 "Sign in first."}
+    if {[dict get $row kind] ne "two-factor"} {fail_message 401 sign_in_first}
     set user [user_by_id $store $uid]
-    if {$user eq {} || ![dict get $user active] || [dict get $user mfa_secret] eq {}} {fail 401 "Sign in again."}
+    if {$user eq {} || ![dict get $user active] || [dict get $user mfa_secret] eq {}} {fail_message 401 sign_in_again}
     set secret [unseal $store [dict get $user mfa_secret] [list mfa $uid]]
     set step [totp_step $store $secret [dict get $fields code] [dict get $user last_step]]
     if {$step < 0} {
-        return -code error -errorcode {WEB USER 401 TOTP} \
-            "That authenticator code is invalid or has already been used. Wait for the next code in your authenticator app, then try again."
+        fail_message 401 authenticator_code_used {} TOTP
     }
     set now [clock seconds]
     set changes [dict create last_step $step last_login_at $now last_seen_at $now]
@@ -137,30 +136,30 @@ proc ::ttrek::web::user::action_two_factor_setup {config row fields} {
     set uid [dict get $row uid]
     set result [dict create message {} debug_code {} delivery {}]
     set user [require_user $store $row]
-    if {![dict get $user verified]} {fail 403 "Verify your email before enabling an authenticator."}
-    if {[dict get $user mfa_secret] ne {}} {fail 409 "Two-factor authentication is already enabled."}
+    if {![dict get $user verified]} {fail_message 403 mfa_requires_verified_email}
+    if {[dict get $user mfa_secret] ne {}} {fail_message 409 mfa_already_enabled}
     if {[dict get $fields operation] eq "begin"} {
         confirm_credentials $store $row $user [field_or_empty $fields password]
         package require tmfa
         set secret [string trimright [::tmfa::base32_encode [::twebserver::random_bytes 20]] =]
         if {[::tsession::sql::update [dict get $store -sessions] [dict get $row id] \
             [dict create pending_secret [seal $store $secret [list mfa $uid]] expires [expr {[clock seconds] + [property $store challenge_ttl]}]]] != 1} {
-            fail 409 "Session changed; retry the request."
+            fail_message 409 session_changed_retry_the_request
         }
         dict set result token {}
         dict set result view two-factor/setup
     } elseif {[dict get $fields operation] eq "confirm"} {
-        if {[dict get $row pending_secret] eq {}} {fail 400 "Start authenticator setup first."}
+        if {[dict get $row pending_secret] eq {}} {fail_message 400 start_authenticator_setup_first}
         set secret [unseal $store [dict get $row pending_secret] [list mfa $uid]]
         set step [totp_step $store $secret [dict get $fields code] -1]
-        if {$step < 0} {fail 401 "Invalid authenticator code."}
+        if {$step < 0} {fail_message 401 invalid_authenticator_code}
         save_user $store $user [dict create mfa_secret [dict get $row pending_secret] last_step $step]
         revoke $store $uid
         dict set result token [new_session $store auth $uid {} [session_persistent $row]]
         dict set result view account
-        dict set result message {Two-factor authentication enabled. Other sessions were signed out.}
+        dict set result message mfa_enabled
         dict set result delivery [notification $store $user mfa-enabled]
-    } else {fail 400 "Unknown setup operation."}
+    } else {fail_message 400 unknown_setup_operation}
     return $result
 }
 
@@ -171,14 +170,14 @@ proc ::ttrek::web::user::action_two_factor_disable {config row fields} {
     set result [dict create message {} debug_code {} delivery {}]
     set user [require_user $store $row]
     confirm_credentials $store $row $user [field_or_empty $fields password]
-    if {[dict get $user mfa_secret] eq {}} {fail 401 "Invalid credentials."}
+    if {[dict get $user mfa_secret] eq {}} {fail_message 401 invalid_credentials}
     set secret [unseal $store [dict get $user mfa_secret] [list mfa $uid]]
-    if {[totp_step $store $secret [dict get $fields code] [dict get $user last_step]] < 0} {fail 401 "Invalid or already used authenticator code."}
+    if {[totp_step $store $secret [dict get $fields code] [dict get $user last_step]] < 0} {fail_message 401 authenticator_code_rejected}
     save_user $store $user {mfa_secret {} last_step -1}
     revoke $store $uid
     dict set result token [new_session $store auth $uid {} [session_persistent $row]]
     dict set result view account
-    dict set result message {Two-factor authentication disabled. Other sessions were signed out.}
+    dict set result message mfa_disabled
     dict set result delivery [notification $store $user mfa-disabled]
     return $result
 }
@@ -189,21 +188,21 @@ proc ::ttrek::web::user::action_logout {config row fields} {
     set result [dict create message {} debug_code {} delivery {}]
     dict set result token [rotate $store $row anon]
     dict set result view login
-    dict set result message {You have signed out.}
+    dict set result message you_have_signed_out
     return $result
 }
 
 # Require an authenticated active account.
 proc ::ttrek::web::user::require_user {store row} {
     set user [authenticated $store $row]
-    if {$user eq {}} {fail 401 "Sign in first."}
+    if {$user eq {}} {fail_message 401 sign_in_first}
     return $user
 }
 # Validate the challenge purpose and its stored code verifier.
 proc ::ttrek::web::user::check_code {store row kind code} {
     if {[dict get $row kind] ne $kind || [dict get $row uid] eq {} ||
         ![verify_tag $store [dict get $row code_tag] $code [list code [dict get $row id]]]} {
-        fail 400 "Invalid or expired code."
+        fail_message 400 invalid_or_expired_code
     }
 }
 
@@ -226,5 +225,5 @@ proc ::ttrek::web::user::action_profile {config row fields} {
         return -options $opts $message
     }
     save_profile $store [dict get $user id] $names
-    dict create token {} view account message {Profile updated.} debug_code {} delivery {}
+    dict create token {} view account message profile_updated debug_code {} delivery {}
 }

@@ -96,7 +96,7 @@ proc ::ttrek::web::user::passwordless_operation {operation view} {
 # A pending MFA challenge is not an authenticated session and cannot use this proof.
 proc ::ttrek::web::user::confirm_credentials {store row user password} {
     if {[has_password $user]} {
-        if {![password_ok $store $user $password]} {fail 401 "Invalid current password."}
+        if {![password_ok $store $user $password]} {fail_message 401 invalid_current_password}
         return
     }
     if {[dict get $row kind] eq "auth" && [dict get $user verified] &&
@@ -104,21 +104,21 @@ proc ::ttrek::web::user::confirm_credentials {store row user password} {
     if {[dict get $row kind] ne "auth" || ![dict exists $row google_verified_at] ||
         [dict get $row google_verified_at] < [clock seconds]-300 ||
         ![google_linked $store [dict get $user id]]} {
-        fail 401 "Sign in again with an email code or confirm your linked Google account, then try again."
+        fail_message 401 recent_identity_required
     }
 }
 proc ::ttrek::web::user::google_mark_session {store token when} {
     request_mutating
     set row [session $store $token]
     if {[::tsession::sql::update [dict get $store -sessions] [dict get $row id] [dict create google_verified_at $when]] != 1} {
-        fail 409 "Session changed; sign in again."
+        fail_message 409 session_changed_sign_in_again
     }
 }
 # Keep just the signed claims needed to finish login in this browser's expiring challenge.
 proc ::ttrek::web::user::google_email_challenge {config row identity} {
     set store [dict get $config -store]
     if {![dict get $config -config google_enabled] || ![property $store verification_emails_enabled]} {
-        fail 403 "Email verification is required for this Google account."
+        fail_message 403 google_email_verification_required
     }
     set address [email [::oauth2::core::claim_string [dict get $identity claims] email]]
     set key [email_key $store $address]
@@ -128,8 +128,8 @@ proc ::ttrek::web::user::google_email_challenge {config row identity} {
     set id [dict get $next id]
     set data [dict create google_identity [seal $store $identity [list google-verify $id]]]
     if {[dict get $row kind] eq "google-verify"} {dict set data expires [dict get $row expires]}
-    if {[::tsession::sql::update [dict get $store -sessions] $id $data] != 1} {fail 409 "Start Google sign-in again."}
-    dict create token $token view verify message {Verify your email to finish signing in with Google. Enter the code sent to your email.} \
+    if {[::tsession::sql::update [dict get $store -sessions] $id $data] != 1} {fail_message 409 start_google_sign_in_again}
+    dict create token $token view verify message google_verification_requested \
         debug_code $code delivery [list verify $address $code]
 }
 
@@ -140,30 +140,30 @@ proc ::ttrek::web::user::pending_google_identity {store row} {
 # Perform this only inside the account transaction, after the client verified JWT.
 proc ::ttrek::web::user::google_complete {config row identity intent uid {emailConfirmed 0}} {
     set store [dict get $config -store]
-    if {[dict get $identity issuer] ne "https://accounts.google.com"} {fail 401 "Unexpected identity provider."}
+    if {[dict get $identity issuer] ne "https://accounts.google.com"} {fail_message 401 unexpected_identity_provider}
     set id [google_identity $store [dict get $identity subject]]
     set linked [one $store web_user_identities [dict create id $id]]
     if {$intent in {link reauth}} {
         set user [require_user $store $row]
-        if {[dict get $user id] ne $uid} {fail 401 "Account session changed. Start again."}
-        if {$intent eq "reauth" && ($linked eq {} || [dict get $linked uid] ne $uid)} {fail 401 "Choose the Google account already linked to this account."}
+        if {[dict get $user id] ne $uid} {fail_message 401 account_session_changed_start_again}
+        if {$intent eq "reauth" && ($linked eq {} || [dict get $linked uid] ne $uid)} {fail_message 401 choose_linked_google_account}
         if {$intent eq "link"} {
-            if {$linked ne {} || [google_linked $store $uid]} {fail 409 "A Google account is already linked. Unlink it first."}
+            if {$linked ne {} || [google_linked $store $uid]} {fail_message 409 google_already_linked}
             save_user $store $user {}
             insert $store web_user_identities [dict create id $id uid $uid provider google created_at [clock seconds]]
             return [dict create token [rotate $store $row auth $uid {} [session_persistent $row]]]
         }
     } else {
-        if {[authenticated $store $row] ne {}} {fail 409 "Sign out before switching accounts."}
+        if {[authenticated $store $row] ne {}} {fail_message 409 sign_out_before_switching_accounts}
         set claims [dict get $identity claims]
         set address [email [::oauth2::core::claim_string $claims email]]
-        if {$linked eq {} && [user_by_email $store $address] ne {}} {fail 409 "An account already uses this email. Sign in to that account and link Google from the account page."}
+        if {$linked eq {} && [user_by_email $store $address] ne {}} {fail_message 409 google_email_in_use}
         if {$emailConfirmed} {
             if {![dict get $config -config google_enabled] || [dict get $identity linked_uid] ne [dict getdef $linked uid {}]} {
-                fail 409 "Google sign-in changed. Start again."
+                fail_message 409 google_sign_in_changed_start_again
             }
         } elseif {[string match {*@gmail.com} $address] || [string trim [::oauth2::core::claim_string $claims hd {}]] ne {}} {
-            if {![::oauth2::core::value $claims email_verified BOOL false]} {fail 403 "Google must verify your email before sign-in."}
+            if {![::oauth2::core::value $claims email_verified BOOL false]} {fail_message 403 google_email_unverified}
         } else {
             set pending [dict create issuer [dict get $identity issuer] subject [dict get $identity subject] linked_uid [dict getdef $linked uid {}]]
             foreach name {email given_name family_name name} {
@@ -190,7 +190,7 @@ proc ::ttrek::web::user::google_complete {config row identity intent uid {emailC
             save_profile $store $uid $names
         }
     }
-    if {$user eq {} || ![dict get $user active]} {fail 403 "This account is unavailable."}
+    if {$user eq {} || ![dict get $user active]} {fail_message 403 this_account_is_unavailable}
     set uid [dict get $user id]
     set kind [expr {[dict get $user mfa_secret] eq {} ? "auth" : "two-factor"}]
     set changes {}
@@ -210,10 +210,10 @@ proc ::ttrek::web::user::google_start {config request context params} {
     try {
         set fields [::ttrek::web::core::form $request [property $store form_max_bytes]]
         set row [session $store $token]
-        if {$row eq {} || ![dict exists $fields csrf] || ![csrf $config verify $request $context [dict get $fields csrf]]} {fail 403 "Invalid CSRF token. Reload the account page."}
+        if {$row eq {} || ![dict exists $fields csrf] || ![csrf $config verify $request $context [dict get $fields csrf]]} {fail_message 403 reload_account_csrf}
         throttle $store [list google [peer $context]] [property $store post_limit]
         set intent [expr {[dict exists $fields intent] ? [dict get $fields intent] : "login"}]
-        if {$intent ni {login link reauth}} {fail 400 "Invalid Google action."}
+        if {$intent ni {login link reauth}} {fail_message 400 invalid_google_action}
         set uid {}
         if {$intent ne "login"} {
             set user [require_user $store $row]; set uid [dict get $user id]
@@ -228,8 +228,8 @@ proc ::ttrek::web::user::google_start {config request context params} {
             [dict create intent $intent uid $uid browser [::oauth2::core::digest $token] revision [expr {$uid eq {} ? -1 : [dict get $user revision]}]] [expr {[clock seconds]+600}]
         return [redirect [dict get $start authorization_url]]
     } trap {WEB CORE} {message opts} - trap {WEB USER} {message opts} {
-        return [::ttrek::web::core::response [lindex [dict get $opts -errorcode] 2] $message text/plain]
-    } on error {message opts} {return [::ttrek::web::core::response 400 {Google sign-in could not start. Reload the account page and try again.} text/plain]}
+        return [::ttrek::web::core::response [lindex [dict get $opts -errorcode] 2] [error_copy $context $opts] text/plain]
+    } on error {message opts} {return [::ttrek::web::core::response 400 [message_copy $context google_start_failed] text/plain]}
 }
 proc ::ttrek::web::user::google_callback {config request context params} {
     set config [::ttrek::web::core::bind_layout_context $config $request $context]
@@ -238,7 +238,7 @@ proc ::ttrek::web::user::google_callback {config request context params} {
     set token [cookie_token $config $request]
     try {
         set row [session $store $token]
-        if {$row eq {}} {fail 401 "Login session expired. Start again."}
+        if {$row eq {}} {fail_message 401 login_session_expired_start_again}
         throttle $store [list google-callback [peer $context]] [property $store post_limit]
         set parameters [::oauth2::core::form_decode [dict get $request queryString]]
         set identity [[dict get $config -google-client] callback $parameters -browser_session $token]
@@ -246,13 +246,13 @@ proc ::ttrek::web::user::google_callback {config request context params} {
         set id [::oauth2::core::digest [dict get $parameters state]]
         db_transaction [dict get $store -connection] {
             set flow [$transactions get account_flow $id [clock seconds]]
-            if {$flow eq {} || [dict get $flow data browser] ne [::oauth2::core::digest $token] || ![$transactions delete account_flow $id $flow]} {fail 401 "Login transaction expired. Start again."}
+            if {$flow eq {} || [dict get $flow data browser] ne [::oauth2::core::digest $token] || ![$transactions delete account_flow $id $flow]} {fail_message 401 login_transaction_expired_start_again}
             set row [session $store $token]
-            if {$row eq {}} {fail 401 "Account session changed. Start again."}
+            if {$row eq {}} {fail_message 401 account_session_changed_start_again}
             set intent [dict get $flow data intent]; set uid [dict get $flow data uid]
             if {$intent eq "link"} {
                 set user [require_user $store $row]
-                if {[dict get $user revision] != [dict get $flow data revision]} {fail 409 "Account changed. Start linking again."}
+                if {[dict get $user revision] != [dict get $flow data revision]} {fail_message 409 account_changed_start_linking_again}
             }
             set result [google_complete $config $row $identity $intent $uid]
             set token [dict get $result token]
@@ -263,25 +263,25 @@ proc ::ttrek::web::user::google_callback {config request context params} {
         if {[dict getdef $result view {}] eq "verify"} {
             deliver_after_commit $config [dict get $result delivery]
             dict set context return_to $target
-            return [form_response $config verify $token $context [dict create message [dict get $result message] debug_code [dict get $result debug_code]]]
+            return [form_response $config verify $token $context [dict create message [message_copy $context [dict get $result message]] debug_code [dict get $result debug_code]]]
         }
         if {[dict get [session $store $token] kind] eq "two-factor"} {set target [dict get $config -prefix]/two-factor[return_query $target]}
         return [set_cookie $config [redirect $target] $token]
     } trap {WEB CORE} {message opts} - trap {WEB USER} {message opts} {
-        return [::ttrek::web::core::response [lindex [dict get $opts -errorcode] 2] $message text/plain]
-    } on error {message opts} {return [::ttrek::web::core::response 400 {Google sign-in was not completed. Return to the login page and try again.} text/plain]}
+        return [::ttrek::web::core::response [lindex [dict get $opts -errorcode] 2] [error_copy $context $opts] text/plain]
+    } on error {message opts} {return [::ttrek::web::core::response 400 [message_copy $context google_callback_failed] text/plain]}
 }
 proc ::ttrek::web::user::google_unlink {config request context params} {
     set store [dict get $config -store]
     set token [cookie_token $config $request]
     try {
         set fields [::ttrek::web::core::form $request]; set row [session $store $token]
-        if {$row eq {} || ![dict exists $fields csrf] || ![csrf $config verify $request $context [dict get $fields csrf]]} {fail 403 "Invalid CSRF token."}
+        if {$row eq {} || ![dict exists $fields csrf] || ![csrf $config verify $request $context [dict get $fields csrf]]} {fail_message 403 invalid_csrf_token}
         throttle $store [list google-unlink [peer $context]] [property $store post_limit]
         db_transaction [dict get $store -connection] {
             set user [require_user $store [session $store $token]]
-            if {![has_password $user]} {fail 409 "Set a password before removing your only sign-in method."}
-            if {![dict exists $fields password]} {fail 401 "Confirm your password."}
+            if {![has_password $user]} {fail_message 409 cannot_unlink_only_method}
+            if {![dict exists $fields password]} {fail_message 401 confirm_your_password}
             confirm_credentials $store $row $user [dict get $fields password]
             save_user $store $user {}
             set uid [dict get $user id]
@@ -290,5 +290,5 @@ proc ::ttrek::web::user::google_unlink {config request context params} {
             set token [new_session $store auth $uid {} [session_persistent $row]]
         }
         return [set_cookie $config [redirect [dict get $config -account-home]] $token]
-    } trap {WEB CORE} {message opts} - trap {WEB USER} {message opts} {return [::ttrek::web::core::response [lindex [dict get $opts -errorcode] 2] $message text/plain]}
+    } trap {WEB CORE} {message opts} - trap {WEB USER} {message opts} {return [::ttrek::web::core::response [lindex [dict get $opts -errorcode] 2] [error_copy $context $opts] text/plain]}
 }

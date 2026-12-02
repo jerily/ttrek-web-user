@@ -5,15 +5,15 @@
     {% if widget_data.signed_in %}<span class="user-menu-avatar" aria-hidden="true">{{ widget_data.initials }}</span>
     <span class="user-menu-name">{{ widget_data.label }}</span>{% else %}
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg>
-    Hello, sign in{% endif %}
+    {{ widget_data.copy.hello_sign_in }}{% endif %}
   </summary>
   <div class="user-menu-panel">
     {% if widget_data.signed_in %}
-    <a href="{{ widget_data.account_home }}">Account</a>
-    <form method="post" action="{{ widget_data.prefix }}/logout"><input type="hidden" name="csrf" value="{{ widget_data.csrf }}"><button type="submit">Sign out</button></form>
+    <a href="{{ widget_data.account_home }}">{{ widget_data.copy.account }}</a>
+    <form method="post" action="{{ widget_data.prefix }}/logout"><input type="hidden" name="csrf" value="{{ widget_data.csrf }}"><button type="submit">{{ widget_data.copy.sign_out }}</button></form>
     {% else %}
-    <a class="user-menu-primary" href="{{ widget_data.prefix }}/login{{ widget_data.return_query }}">Sign in</a>
-    <p>New user? <a href="{{ widget_data.prefix }}/register{{ widget_data.return_query }}">Create account</a></p>
+    <a class="user-menu-primary" href="{{ widget_data.prefix }}/login{{ widget_data.return_query }}">{{ widget_data.copy.sign_in }}</a>
+    <p>{{ widget_data.copy.new_user }} <a href="{{ widget_data.prefix }}/register{{ widget_data.return_query }}">{{ widget_data.copy.create_account }}</a></p>
     {% endif %}
   </div>
 </details>

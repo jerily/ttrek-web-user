@@ -45,7 +45,7 @@ proc ::ttrek::web::user::access_config {groups permissions} {
 proc ::ttrek::web::user::email {value} {
     set value [string tolower [string trim $value]]
     if {[string length $value] > 254 || ![regexp {^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$} $value]} {
-        fail 400 "Enter a valid email address."
+        fail_message 400 invalid_email
     }
     return $value
 }
@@ -53,5 +53,6 @@ proc ::ttrek::web::user::email {value} {
 # Return a structured account HTTP error.
 proc ::ttrek::web::user::fail {status message} {return -code error -errorcode [list WEB USER $status] $message}
 
+source [file join [file dirname [info script]] copy.tcl]
 source [file join [file dirname [info script]] navigation.tcl]
 package provide ttrek-web-user::config 2.1

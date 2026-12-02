@@ -82,7 +82,7 @@ proc ::ttrek::web::user::user_by_email {store address} {
 proc ::ttrek::web::user::save_user {store user changes} {
     dict set changes revision [expr {[dict get $user revision] + 1}]
     if {[update $store web_user_users [dict create id [dict get $user id] revision [dict get $user revision]] $changes] != 1} {
-        fail 409 "Account changed; retry the request."
+        fail_message 409 account_changed_retry_the_request
     }
     dict merge $user $changes
 }
