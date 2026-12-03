@@ -1,10 +1,11 @@
-{% include "widgets.jinja" %}<link rel="stylesheet" href="{{ assets }}/account.css">
+{% include "widgets.jinja" %}
+{% include "icons.jinja" %}<link rel="stylesheet" href="{{ assets }}/account.css">
 <script type="module" src="{{ assets }}/account.js"></script>
 <details class="user-menu">
   <summary>
     {% if signed_in %}<span class="user-menu-avatar" aria-hidden="true">{{ initials }}</span>
     <span class="user-menu-name">{{ label }}</span>{% else %}
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg>
+    <img src="{{ icon_url('lucide/user-round') }}" width="20" height="20" alt="">
     {{ widget("user_account:hello_sign_in") }}{% endif %}
   </summary>
   <div class="user-menu-panel">

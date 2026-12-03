@@ -8,7 +8,6 @@
   background: transparent; color: #49515b; cursor: pointer;
 }
 .account-eye:hover { background: #eef0f2; }
-.account-eye[aria-pressed=false] .eye-slash { display: none; }
 .user-menu { position: relative; display: inline-block; font: inherit; color: inherit; }
 .user-menu summary {
   display: flex; align-items: center; gap: .5rem; width: fit-content; max-width: 100%;

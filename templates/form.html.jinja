@@ -1,5 +1,6 @@
 {% extends "layout-page.html.jinja" %}
-{% block body %}{% include "widgets.jinja" %}
+{% block body %}
+{% include "icons.jinja" %}{% include "widgets.jinja" %}
 {% if view != "account" %}<link rel="stylesheet" href="{{ assets }}/account.css">
 <script type="module" src="{{ assets }}/account.js"></script>{% endif %}
 {% if use_form_details %}<style nonce="{{ form_style_nonce }}">
@@ -12,12 +13,12 @@
   pointer-events: none;
 }
 </style>{% endif %}
-<section data-show-password="{{ widget("user_account:show_password") }}" data-hide-password="{{ widget("user_account:hide_password") }}" class="account-panel" aria-labelledby="account-title">
+<section data-eye-url="{{ icon_url('lucide/eye') }}" data-eye-off-url="{{ icon_url('lucide/eye-off') }}" data-show-password="{{ widget("user_account:show_password") }}" data-hide-password="{{ widget("user_account:hide_password") }}" class="account-panel" aria-labelledby="account-title">
 <h1 id="account-title">{{ widget("user_account:title_" ~ view | replace("-", "_") | replace("/", "_")) }}</h1>
 {% if (google_enabled and (view == "login" or view == "register")) or (email_login_enabled and view == "login") %}
 <div class="account-signin-options" aria-label="{{ widget("user_account:other_sign_in_methods") }}">
 {% if google_enabled %}<form method="post" action="{{ prefix }}/google/start{{ return_query }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="account-button account-button-google" type="submit">{{ widget("user_account:continue_with_google") }}</button></form>{% endif %}
-{% if email_login_enabled and view == "login" %}<a class="account-button account-button-email" href="{{ prefix }}/email-login{{ return_query }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>{{ widget("user_account:email_me_a_one_time_code") }}</a>{% endif %}
+{% if email_login_enabled and view == "login" %}<a class="account-button account-button-email" href="{{ prefix }}/email-login{{ return_query }}"><img src="{{ icon_url('lucide/mail') }}" width="20" height="20" alt="">{{ widget("user_account:email_me_a_one_time_code") }}</a>{% endif %}
 </div>
 <div class="account-divider"><span>{{ widget("user_account:or") }}</span></div>
 {% endif %}

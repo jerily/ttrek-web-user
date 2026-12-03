@@ -1,4 +1,5 @@
-{% include "widgets.jinja" %}<link rel="stylesheet" href="{{ assets }}/account.css">
+{% include "widgets.jinja" %}
+{% include "icons.jinja" %}<link rel="stylesheet" href="{{ assets }}/account.css">
 <script type="module" src="{{ assets }}/account.js"></script>
 <p class="account-identity">{{ widget("user_account:signed_in_as") }} <strong>{{ email }}</strong></p>
 {% if email_verified %}<p class="account-verified">{{ widget("user_account:email_verified") }}</p>{% else %}{{ widget("user_account:prose:email_unverified_hint") }}{% if verification_emails_enabled %}<form method="post" action="{{ prefix }}/resend-verification{{ return_query }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="account-button account-button-secondary" type="submit">{{ widget("user_account:verify_email") }}</button></form>{% endif %}{% endif %}
@@ -7,7 +8,7 @@
 {% if google_linked %}
 <p>{{ widget("user_account:google_account_linked") }}</p>
 <form method="post" action="{{ prefix }}/google/start"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="intent" value="reauth"><button class="account-button" type="submit">{{ widget("user_account:confirm_google_account") }}</button></form>
-{% if password_enabled %}<form method="post" action="{{ prefix }}/google/unlink"><input type="hidden" name="csrf" value="{{ csrf }}"><label>{{ widget("user_account:current_password") }} <input data-account-password data-show-password="{{ widget("user_account:show_password") }}" data-hide-password="{{ widget("user_account:hide_password") }}" name="password" type="password" autocomplete="current-password" required></label><button class="account-button account-button-secondary" type="submit">{{ widget("user_account:unlink_google") }}</button></form>{% endif %}
+{% if password_enabled %}<form method="post" action="{{ prefix }}/google/unlink"><input type="hidden" name="csrf" value="{{ csrf }}"><label>{{ widget("user_account:current_password") }} <input data-account-password data-eye-url="{{ icon_url('lucide/eye') }}" data-eye-off-url="{{ icon_url('lucide/eye-off') }}" data-show-password="{{ widget("user_account:show_password") }}" data-hide-password="{{ widget("user_account:hide_password") }}" name="password" type="password" autocomplete="current-password" required></label><button class="account-button account-button-secondary" type="submit">{{ widget("user_account:unlink_google") }}</button></form>{% endif %}
 {% else %}
 <p><a href="{{ prefix }}/google/link">{{ widget("user_account:link_google_account") }}</a></p>
 {% endif %}

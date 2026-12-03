@@ -68,6 +68,7 @@ proc ::ttrek::web::user::mount_configured {router config} {
     set manifest [::ttrek::web::core::manifest ttrek-web-user]
     set plan [::ttrek::web::core::route_plan $manifest [dict get $config -prefix] $config \
         [dict get $config -config] [dict get $config -store -config]]
+    ::ttrek::web::core::install_component_routes $router
     ::ttrek::web::core::install $router $plan ::ttrek::web::user::request_dispatch
     return $config
 }

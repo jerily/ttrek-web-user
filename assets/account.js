@@ -1,5 +1,3 @@
-const eye = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg>';
-
 for (const input of document.querySelectorAll('.account-panel input[type=password], [data-account-password]')) {
   const label = input.closest('label');
   if (!label || label.parentElement.classList.contains('account-password')) continue;
@@ -12,7 +10,11 @@ for (const input of document.querySelectorAll('.account-panel input[type=passwor
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.className = 'account-eye';
-  toggle.innerHTML = eye;
+  const icon = document.createElement('img');
+  icon.alt = '';
+  icon.width = icon.height = 21;
+  icon.src = hints.eyeUrl;
+  toggle.append(icon);
   toggle.setAttribute('aria-label', hints.showPassword);
   toggle.setAttribute('aria-pressed', 'false');
   toggle.title = hints.showPassword;
@@ -20,7 +22,9 @@ for (const input of document.querySelectorAll('.account-panel input[type=passwor
     const reveal = input.type === 'password';
     input.type = reveal ? 'text' : 'password';
     toggle.setAttribute('aria-pressed', String(reveal));
+    icon.src = reveal ? hints.eyeOffUrl : hints.eyeUrl;
     toggle.title = reveal ? hints.hidePassword : hints.showPassword;
+    toggle.setAttribute('aria-label', toggle.title);
   });
   wrapper.append(toggle);
 }
