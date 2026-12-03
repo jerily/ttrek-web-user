@@ -2,7 +2,7 @@
 
 
 Email/password accounts and optional Google Login mounted on a `tpathexp` site router.
-See [Google Login](docs/google-login.md) for private configuration, explicit linking
+See [Google Login](docs/google-login.md) for connection setup, explicit linking
 and passwordless account management. Uses `tpersist`/TDBC, `tink-tcl`, `tmfa`, `tqrcodegen`, `ksuid-tcl`,
 `jinja2-tcl`, `tjson`, `bcrypt-tcl`, and `twebserver`. The package owns its routes, templates, account records,
 sessions and CSRF; the host owns configuration, connections, crypto keysets and
@@ -270,8 +270,7 @@ idempotent and never runs in request handlers.
 
 Use `sync_access` to apply configured group membership and permission grants,
 then `has_permission` to authorize actions for a verified account. See
-[Groups and permissions](docs/access.md) for INI examples, startup/maintenance
-integration, and revocation behavior.
+[Groups and permissions](docs/access.md) for INI examples, route access rules and membership changes.
 
 ## User administration
 

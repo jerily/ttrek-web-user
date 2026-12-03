@@ -1,86 +1,33 @@
 # Groups and permissions
 
-`ttrek-web-user` owns tenant-scoped group membership and permission grants. A host
-supplies configuration, then calls `sync_access` during initialization or an
-explicit maintenance task. Request handlers only read the saved grants.
+Mount `ttrek-web-user`. In a generated app, the owner chooses the administrator in **App settings → Administrator**. Use `etc/config.ini` to give other groups the permissions they need.
 
 ```ini
 [groups]
-admin = mira@example.com, rowan@example.com
-moderator = alex@example.com
+editors = mira@example.com, rowan@example.com
+moderators = alex@example.com
 
 [permissions]
-admin = *
-moderator = forum.moderate
+editors = wiki.edit, blog.edit
+moderators = forum.moderate
 ```
 
-These are ordinary INI sections. Each value is a comma-separated string. After
-`tconfig` reads the file, pass the two dictionaries to:
+Group names use lowercase letters, digits, underscores and hyphens. Permission names also allow dots and colons. A group can grant individual permissions, a namespace such as `wiki.*`, or all permissions with `*`. An active account with a verified email receives the combined grants of its groups. You can list an address before the person registers.
 
-```tcl
-::ttrek::web::user::initdb $connection $policy
-::ttrek::web::user::sync_access $store [dict get $config groups] [dict get $config permissions]
+## Protect a route
+
+Require a concrete permission on both the form and the route that saves it. For example, put this field on each route that requires forum moderation.
+
+```json
+{"access": {"permission": "forum.moderate"}}
 ```
 
-The sync validates all input first, then replaces this tenant's groups,
-memberships, and permission grants in one transaction. Removing an email, group,
-or permission and syncing again revokes that access. An empty configuration
-removes all grants for the tenant. Repeated syncs are safe. Other tenants are
-untouched. Group names use lowercase letters, digits, underscores, and hyphens;
-permission names also allow dots and colons. Grant `*` for all permissions, or a trailing namespace wildcard such as
-`wiki.*` for all permissions beginning with `wiki.`. Request a specific name
-such as `wiki.edit` in every permission check.
-
-Membership is stored using the account package's keyed email index, not plaintext
-addresses. This lets a site configure its first administrator before that person
-registers. Only an active account with a verified matching email receives the
-grants. Changing email reevaluates membership against the current account email.
-Keep the account MAC key and email hash salt stable as usual.
-
-```tcl
-set user [::ttrek::web::user::current_user $accountMount $request $context]
-if {$user ne {} && [::ttrek::web::user::has_permission $store [dict get $user id] forum.moderate]} {
-    # Allow this action on the server.
-}
-```
-
-`groups $store $userId` returns sorted group names; `permissions $store $userId`
-returns their combined, deduplicated grants, including any wildcard patterns. `has_permission` returns a
-boolean. They read current account state and grants rather than permissions saved
-in cookies, so a successful sync takes effect on the next request, including
-existing sessions. Anonymous, unverified, inactive and deleted accounts have no
-group permissions.
-
-Hosts can call this function at startup or in a maintenance task.
+Call `accounts has_permission forum.moderate` in a handler to decide whether to show the moderation link. It returns a boolean. For a custom write, verify the submitted form token with `csrf verify $token` before making changes.
 
 ## Content editing
 
-`wiki.edit` allows creating and editing wiki pages, including a wiki-backed
-homepage. `blog.edit` allows creating and editing blog posts. They are independent
-of each other and of `forum.moderate`.
+The mounted wiki editor requires `wiki.edit` and the blog editor requires `blog.edit`. Each grant applies to every mount of that package in the project. To allow creation, also enable `wiki_allow_create` or `blog_allow_create` on the corresponding mount. A member with `users.manage` can open **Manage users** from the account page. [User administration](admin.md)
 
-```ini
-[groups]
-editor = mira@example.com
+## Change membership
 
-[permissions]
-editor = wiki.edit, blog.edit
-```
-
-Bind the permission to the content package's authorization callback:
-
-```tcl
-::ttrek::web::wiki::mount $router -store $wikiStore \
-    -authorize [list ::ttrek::web::user::authorize_permission $accountMount wiki.edit] \
-    -csrf [list ::ttrek::web::user::csrf $accountMount] -config {allow_create true}
-::ttrek::web::blog::mount $router -store $blogStore \
-    -authorize [list ::ttrek::web::user::authorize_permission $accountMount blog.edit] \
-    -csrf [list ::ttrek::web::user::csrf $accountMount] -config {allow_create true}
-```
-
-The adapter uses the signed account session and checks current grants on every
-call. The content packages use the same policy to generate edit/create links and
-to authorize GET/POST editor routes. A valid CSRF token alone does not grant access.
-
-`users.manage` grants the [user administration directory](admin.md), linked from
-Account. A global grant includes this permission.
+Edit the email list in `etc/config.ini` to change a configured assignment. The new list takes effect when the revised app launches. For an in-app membership form, protect the POST with `groups.manage`, verify the submitted CSRF token, and call `accounts add_group_member editors $user_id` or `accounts remove_group_member editors $user_id`. These commands require a same-origin POST to the current revision. Removing an assignment leaves any access granted by a configured email or another group in effect. [Account commands](ttrek-web-user.md)

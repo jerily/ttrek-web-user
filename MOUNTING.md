@@ -509,8 +509,7 @@ privacy, templates and schema initialization.
 separately from public
 `-config` and template properties. Enable Google through `google_enabled`,
 `google_client_id` and `google_redirect_uri` in `-config`. See
-[Google Login](docs/google-login.md) for initialization, routes, ownership and
-account security behavior. Mount owns the handles it registers and `release`
+[Google Login](docs/google-login.md) for connection setup, sign-in and account linking. Mount owns the handles it registers and `release`
 unregisters them. The lower-level `create` / `-store` API borrows already registered
 handles; it cannot accept these private keyset values at mount. Treat the returned
 mount dictionary and store as private.

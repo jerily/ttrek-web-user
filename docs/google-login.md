@@ -1,81 +1,19 @@
-# Google Login
+# Google sign-in
 
-Google Login is optional in ttrek-web-user 2.0.7. OAuth2/OIDC is implemented by
-`pure-tcl-oauth2-client`, with tjson JSON and Tink JWT verification. Call the usual
-`::ttrek::web::user::initdb` during maintenance to add the identity and OAuth transaction
-tables before enabling it. Startup and request handlers do not migrate schemas.
+Mount `ttrek-web-user` to offer Google sign-in on the account login and registration pages. To link to sign-in from an app page, call `accounts google_login $return_to` with a local destination such as `/trips`. The command returns a dictionary with `enabled` and `login_url`. When `enabled` is true, use `login_url` as the link destination. When Google sign-in is unavailable, the URL is empty. [Handler and template example](ttrek-web-user.md#accounts-google_login-return_to)
 
-```tcl
-set accounts [::ttrek::web::user::mount $router -connection $connection -policy {tenant example} \
-    -config [dict create prefix /user origin https://community.example \
-        google_enabled true google_client_id $clientId \
-        google_redirect_uri https://community.example/user/google/callback] \
-    -secret_config [dict create aead_keyset $aeadKeyset mac_keyset $macKeyset \
-        email_hash_salt $emailHashSalt google_client_secret $clientSecret]]
-```
+## Connect the app
 
-`-secret_config` is a private, server-side option. It accepts `aead_keyset`, `mac_keyset`, `email_hash_salt` and `google_client_secret`.
-With `-connection` and public `-policy`, mount registers and owns the Tink key handles;
-the host continues to own the connection. Do not put credentials in public `properties`,
-template data or logs. The returned mount dictionary and route callbacks contain
-private configuration and must remain internal to the host. Public Google options
-are `google_enabled` (default false), `google_client_id` and `google_redirect_uri`.
-Blank enablement is treated as disabled. The callback must exactly equal the
-configured origin plus mount prefix plus `/google/callback`. Set `allow_oauth_http=true` to permit development HTTP callbacks. Disabling Google hides the buttons and routes,
-without deleting stored identity links.
+1. Open **App settings → Google sign-in** on the HTTPS preview. Copy the **Authorized redirect URI**. It includes the account mount prefix. For instance, an account mount at `/members` uses `/members/google/callback`.
+2. In Google Cloud, choose a Web application OAuth client, configure its consent audience and test users if required, and add the exact URI to its authorized redirect URIs.
+3. Save the **Client ID** and **Client secret** in App settings. Choose **Try sign-in** to open the account login page.
 
-The login and registration pages offer Google. POST `/google/start` checks the
-session's CSRF token and origin; GET `/google/callback` verifies browser-bound
-state, PKCE, nonce, issuer, audience, expiry, signing algorithm and signature.
-Only the verified Google subject identifies the account. Both documented Google
-issuer forms map to `https://accounts.google.com`. Subject identifiers are indexed
-with the site's tenant-bound MAC. Tokens are discarded after verification.
-Pending state/nonce/PKCE transactions use SQL and the site's persistent AEAD key.
-All workers must share these keys and the database.
+Disconnecting Google hides the sign-in option and preserves existing account links.
 
-A verified `@gmail.com` address
-or a verified address with a nonempty signed `hd` (hosted domain) claim can proceed
-directly. For other addresses, each Google sign-in prompts for a browser-bound
-email code before creating an account or signing in. The code uses the registration
-verification form and delivery policy, independently of passwordless email login.
-Local MFA still applies after the email check.
+## Signing in and linking accounts
 
-New identities register with a verified email. Their password field
-is empty, which explicitly means password login is disabled. Existing accounts
-are **never automatically linked by email**. Sign into the existing account and
-choose “Link Google account” on the account page. This opens the authenticated
-`GET /google/link` page, where the current password is confirmed before posting
-to `/google/start` with `intent=link`. Passwordless email accounts use an email
-code confirmed within the last five minutes instead. The account overview has no linking form.
-Linking is CSRF protected,
-bound to that session and account revision, and permits one Google identity per
-account. A changed email claim never changes an existing account's address.
-Profile names are copied only when enabled by site policy; a public username can
-be chosen later through Edit profile.
+Members with a verified Gmail address or a verified address managed by Google Workspace can proceed directly. For other addresses, the member must enter an email code on each Google sign-in. Members with two-factor authentication enabled must also complete their authenticator challenge.
 
-Local authenticator requirements still apply after Google verification. Until the
-OTP completes, the browser only has a two-factor challenge session. Passwordless
-accounts can confirm their linked Google account from the account page, or sign
-in with an email code when enabled, then set a password, close the account or
-manage MFA within five minutes. This proof is
-bound to the session; disabling MFA still requires its current unused OTP.
-Accounts with a password continue to require that password for sensitive actions.
-Password-reset email does not silently create a password for Google-only accounts.
+A first Google sign-in can create a passwordless account. To use Google with an existing account, sign in to that account and choose **Link Google account**. Confirm the current password, or use a recent email code for a passwordless account. Each account can link one Google identity. Linking preserves the account’s existing email address.
 
-Unlinking Google requires a current password and an existing password sign-in
-method, revokes other sessions, and rotates this session. Account closure removes
-identity links. Email-code sign-in, when enabled, also works for these accounts;
-it preserves their identity links and MFA requirements.
-Google login uses a browser-session cookie; password-login “Stay signed in” behavior
-remains independently available.
-
-When removing mounted routes or replacing worker state, call
-`::ttrek::web::user::release $accounts` before closing the
-connection; release destroys the client/store and unregisters mount-owned keys.
-Ordinary `::ttrek::web::user::prune` includes a bounded OAuth cleanup pass. Never log callback query strings or private mount dictionaries.
-
-In Google Cloud configure a Web application OAuth client and its consent audience,
-including test users when applicable. Register the exact callback above. The
-standalone OAuth examples and a host account mount use different callback paths.
-See [Google's OpenID Connect documentation](https://developers.google.com/identity/openid-connect/openid-connect)
-and the `pure-tcl-oauth2-examples` README for the complete local walkthrough.
+To unlink Google, the member must have a password and confirm it. Unlinking signs out other sessions. A passwordless member can set a password after confirming the linked Google account or, when email-code sign-in is enabled, signing in with an email code. This confirmation lasts five minutes for setting a password, managing two-factor authentication or closing the account.
