@@ -146,6 +146,7 @@ proc ::ttrek::web::user::admin_users {config request context params} {
         dict set fields admin_view {BOOL 1}
         set fields [::ttrek::web::core::layout_fields $fields [dict getdef $config -layout-context {}] $request $context]
 
+        set fields [::ttrek::web::core::page_layout $fields $context]
         ::ttrek::web::core::response 200 [render_template $config admin-users.html.jinja \
             [::tjson::typed_to_json [list M $fields]]]
     } trap {WEB CORE} {message options} - trap {WEB USER} {message options} {

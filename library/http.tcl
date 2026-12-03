@@ -153,6 +153,7 @@ proc ::ttrek::web::user::render {config view token {extra {}} {requestContext {}
     dict set context email_login_enabled [list BOOL [dict get $config -config email_login_enabled]]
     set context [::ttrek::web::core::layout_fields $context [dict getdef $config -layout-context {}]]
 
+    set context [::ttrek::web::core::page_layout $context $requestContext]
     set result [::ttrek::web::core::response 200 [render_template $config form.html.jinja \
         [::tjson::typed_to_json [list M $context]]]]
     if {$useFormDetails} {

@@ -1,6 +1,6 @@
 # Config-only callers can validate an address without opening the account store.
 proc ::ttrek::web::user::bundled_copy {page} {
-    package require ttrek-web-i18n 0.1.5
+    package require ttrek-web-i18n 0.1.6
     ::ttrek::web::i18n::bundled_copy ttrek-web-user $page en
 }
 
