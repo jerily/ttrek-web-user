@@ -1,0 +1,13 @@
+{% include "widgets.jinja" %}
+<link rel="stylesheet" href="{{ assets }}/account.css">
+<div class="account-auth-buttons">
+  {% if signed_in %}
+  <form method="post" action="{{ prefix }}/logout">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="account-auth-logout" type="submit">{{ widget("user_account:log_out") }}</button>
+  </form>
+  {% else %}
+  <a class="account-auth-signup" href="{{ prefix }}/register{{ return_query }}">{{ widget("user_account:sign_up") }}</a>
+  <a class="account-auth-login" href="{{ prefix }}/login{{ return_query }}">{{ widget("user_account:log_in") }}</a>
+  {% endif %}
+</div>

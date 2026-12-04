@@ -15,6 +15,10 @@
   "widgets": {
     "namespace": "user",
     "elements": {
+      "auth_buttons": {
+        "template": "auth-buttons.html.jinja",
+        "prepare": ["::ttrek::web::user::menu_fields", {"bind": "config"}]
+      },
       "menu": {
         "template": "menu.html.jinja",
         "properties": {"identity": {"type": "string", "default": "auto"}},
