@@ -1,6 +1,7 @@
 {
   "format": "ttrek-web-app/1",
   "package": "ttrek-web-user",
+  "assetBundles": ["lucide-icons"],
   "summary": "Mount account registration, sign-in, profiles, and user administration on a Tcl web router.",
   "safeInterp": {
     "command": "accounts",
