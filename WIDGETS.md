@@ -1,7 +1,8 @@
 # Sharing widgets between packages
 
-The account package exports three widgets in its installed `app.json` for pages
-using `ttrek-web-widgets`. Select `user/account_actions` for the signed-in
+The account package exports four widgets in its installed `app.json` for pages
+using `ttrek-web-widgets`. Select `user/auth_buttons` for side-by-side **Sign Up** and
+**Log in** links that switch to a **Log out** button for signed-in members. Select `user/account_actions` for the signed-in
 member's account links and sign-out form. Select `user/profile_card` with a
 required `user_id` to display the member's public name and handle. Both use the
 account mount's tenant, prefix, and template overrides.
