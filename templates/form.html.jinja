@@ -13,7 +13,7 @@
   pointer-events: none;
 }
 </style>{% endif %}
-<section data-eye-url="{{ icon_url('lucide/eye') }}" data-eye-off-url="{{ icon_url('lucide/eye-off') }}" data-show-password="{{ widget("user_account:show_password") }}" data-hide-password="{{ widget("user_account:hide_password") }}" class="account-panel" aria-labelledby="account-title">
+<section data-eye-url="{{ icon_url('lucide/eye') }}" data-eye-off-url="{{ icon_url('lucide/eye-off') }}" data-show-password="{{ widget("user_account:show_password") }}" data-hide-password="{{ widget("user_account:hide_password") }}" class="account-panel" data-account-view="{{ view }}" aria-labelledby="account-title">
 <h1 id="account-title">{{ widget("user_account:title_" ~ view | replace("-", "_") | replace("/", "_")) }}</h1>
 {% if (google_enabled and (view == "login" or view == "register")) or (email_login_enabled and view == "login") %}
 <div class="account-signin-options" aria-label="{{ widget("user_account:other_sign_in_methods") }}">
@@ -23,7 +23,7 @@
 <div class="account-divider"><span>{{ widget("user_account:or") }}</span></div>
 {% endif %}
 {% if widget("user:message") %}<div role="status">{{ widget("user:message") }}</div>{% endif %}
-{% if reload_form %}<p><a href="{{ prefix }}/{{ view }}{{ return_query }}">{{ widget("user_account:reload_form") }}</a></p>{% endif %}
+{% if reload_form %}<p><a class="account-reload" href="{{ prefix }}/{{ view }}{{ return_query }}">{{ widget("user_account:reload_form") }}</a></p>{% endif %}
 {% if debug_code %}<aside class="local-code"><strong>{{ widget("user_account:local_development_code") }}</strong><code id="local-code">{{ debug_code }}</code></aside>{% endif %}
 {% if view == "account" %}
 {% include "account-actions.html.jinja" %}
@@ -80,11 +80,13 @@
 <label>{{ widget("user_account:password") }} <input name="password" type="password" autocomplete="current-password" required></label>
 {% endif %}
 {% if view == "login" or view == "email-login" %}
-<label class="account-remember">
-<input type="checkbox" name="stay_signed_in" value="1" aria-labelledby="stay-signed-in-label" aria-describedby="stay-signed-in-help"{% if stay_signed_in %} checked{% endif %}>
-<strong id="stay-signed-in-label">{{ widget("user_account:stay_signed_in") }}</strong>
-</label>
-<div id="stay-signed-in-help" class="account-remember-hint">{{ widget("user_account:prose:stay_signed_in_help") }}</div>
+<div>
+  <label class="account-remember">
+    <input type="checkbox" name="stay_signed_in" value="1" aria-labelledby="stay-signed-in-label" aria-describedby="stay-signed-in-help"{% if stay_signed_in %} checked{% endif %}>
+    <strong id="stay-signed-in-label">{{ widget("user_account:stay_signed_in") }}</strong>
+  </label>
+  <div id="stay-signed-in-help" class="account-remember-hint">{{ widget("user_account:prose:stay_signed_in_help") }}</div>
+</div>
 {% endif %}
 {% if view == "verify" or view == "reset" or view == "two-factor" or view == "two-factor/disable" or view == "email-login/verify" %}
 <label>{{ widget("user_account:code") }} <input name="code"{% if view == "verify" or view == "reset" or view == "email-login/verify" %} inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6"{% endif %} autocomplete="one-time-code" autofocus required></label>
@@ -96,7 +98,7 @@
 {% if view == "two-factor/setup" %}
 {% if qr %}
 {{ widget("user_account:prose:scan_authenticator") | replace("%count%", totp_digits | e) }}
-<div class="qr">{{ qr | safe }}</div><p>{{ widget("user_account:manual_setup_key") }} <code>{{ secret }}</code></p>
+<div class="qr">{{ qr | safe }}</div><p>{{ widget("user_account:manual_setup_key") }} <code class="account-setup-key">{{ secret }}</code></p>
 <input name="operation" type="hidden" value="confirm"><label>{{ widget("user_account:authenticator_code") }} <input name="code" inputmode="numeric" pattern="[0-9]{{ '{' }}{{ totp_digits }}{{ '}' }}" autocomplete="one-time-code" autofocus required></label>
 {% else %}
 <input name="operation" type="hidden" value="begin">{% if password_enabled %}{{ widget("user_account:prose:authenticator_password_help") }}<label>{{ widget("user_account:password") }} <input name="password" type="password" autocomplete="current-password" required></label>{% endif %}
