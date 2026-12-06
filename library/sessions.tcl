@@ -18,7 +18,7 @@ proc ::ttrek::web::user::session_persistent {row} {
     expr {[dict exists $row stay_signed_in] && [dict get $row stay_signed_in]}
 }
 # Persist a fresh session; only authenticated opt-ins receive the longer lifetime.
-proc ::ttrek::web::user::new_session {store {kind anon} {uid {}} {code {}} {staySignedIn 0}} {
+proc ::ttrek::web::user::new_session {store {kind anon} {uid {}} {code {}} {staySignedIn 0} {flow {}}} {
     if {$kind ne "anon"} {request_mutating}
     set token [random_token]
     set id [tag $store $token session]
@@ -28,19 +28,37 @@ proc ::ttrek::web::user::new_session {store {kind anon} {uid {}} {code {}} {stay
     set codeTag [expr {$code eq {} ? {} : [tag $store $code [list code $id]]}]
     set row [dict create id $id uid $uid kind $kind \
         expires [expr {[clock seconds] + $ttl}] code_tag $codeTag pending_secret {} stay_signed_in $staySignedIn]
+    if {$flow ne {}} {dict set row auth_flow $flow}
     ::tsession::sql::insert [dict get $store -sessions] $id $row $uid
     request_put [list session $store $token] $row
     return $token
 }
+# Older email-code and registration-verification MFA sessions share the same marker.
+# Restart ambiguous pending logins when only one of those methods is still allowed.
+proc ::ttrek::web::user::challenge_allowed {config row} {
+    switch -- [dict getdef $row kind {}] {
+        verify - verify-email - reset {return [flow_enabled $config password-login]}
+        google-verify {return [flow_enabled $config google]}
+        email-login {return [flow_enabled $config email-login]}
+        two-factor {
+            if {[dict exists $row auth_flow]} {return [flow_enabled $config [dict get $row auth_flow]]}
+            if {[dict exists $row google_verified_at]} {return [flow_enabled $config google]}
+            if {[dict exists $row email_verified_at] && ![flow_enabled $config email-login]} {return 0}
+            return [flow_enabled $config password-login]
+        }
+    }
+    return 0
+}
+
 # Delete a challenge exactly once or report a concurrent completion.
 proc ::ttrek::web::user::consume {store row} {
     request_mutating
     if {[::tsession::sql::delete [dict get $store -sessions] [dict get $row id]] != 1} {fail_message 409 this_request_was_already_completed}
 }
 # Replace the current session with fresh credentials.
-proc ::ttrek::web::user::rotate {store row kind {uid {}} {code {}} {staySignedIn 0}} {
+proc ::ttrek::web::user::rotate {store row kind {uid {}} {code {}} {staySignedIn 0} {flow {}}} {
     if {$row ne {}} {consume $store $row}
-    new_session $store $kind $uid $code $staySignedIn
+    new_session $store $kind $uid $code $staySignedIn $flow
 }
 # Revoke all sessions and challenges associated with a subject.
 proc ::ttrek::web::user::revoke {store uid} {

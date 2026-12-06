@@ -15,10 +15,11 @@ proc ::ttrek::web::user::mount {router args} {
 # Validate the mount settings and prepare the resources used by its handlers.
 proc ::ttrek::web::user::prepare_configured {config} {
     variable root
-    set settings [::ttrek::web::core::options {prefix /user account_home {} verified_identity_callback {} email_enabled false email_from {} email_region {} email_queue_enabled false email_queue_url {} email_queue_callback {} email_login_enabled false login_after_email_verification false master_template {} templates {} template_renderer {} title Account issuer {} origin {} properties {} assets_url {} google_enabled false google_client_id {} google_redirect_uri {} validate_templates true} {*}[dict get $config -config]]
-    foreach key {email_login_enabled login_after_email_verification} {
-        if {![string is boolean -strict [dict get $settings $key]]} {error "$key must be a boolean"}
-    }
+    set supplied [dict get $config -config]
+    set flows [flow_settings $supplied]
+    set settings [::ttrek::web::core::options {prefix /user account_home {} verified_identity_callback {} email_enabled false email_from {} email_region {} email_queue_enabled false email_queue_url {} email_queue_callback {} enabled_flows password-login default_flow password-login login_after_email_verification false master_template {} templates {} template_renderer {} title Account issuer {} origin {} properties {} assets_url {} google_client_id {} google_redirect_uri {} validate_templates true} {*}[dict merge $supplied $flows]]
+    if {![string is boolean -strict [dict get $settings login_after_email_verification]]} {error "login_after_email_verification must be a boolean"}
+    dict set config -flows [split [dict get $flows enabled_flows] ,]
     dict set config -prefix [dict get $settings prefix]
     set store [dict get $config -store]
     if {$store eq {}} {error "-store is required"}
@@ -51,7 +52,11 @@ proc ::ttrek::web::user::prepare_configured {config} {
     }
     dict set config -operations [request_operations $store]
     validate_email_config $config
-    return [google_configure $config]
+    set config [google_configure $config]
+    set default [dict get $flows default_flow]
+    if {![flow_enabled $config $default]} {set default [lindex [dict get $config -flows] 0]}
+    dict set config -default-flow $default
+    return $config
 }
 
 # Prepare account resources without changing the router.
@@ -66,8 +71,10 @@ proc ::ttrek::web::user::prepare_mount {args} {
 # Reserve the account paths, then register the enabled routes and native hooks.
 proc ::ttrek::web::user::mount_configured {router config} {
     set manifest [::ttrek::web::core::manifest ttrek-web-user]
+    set settings [dict get $config -config]
+    dict set settings enabled_flows [join [dict get $config -flows] ,]
     set plan [::ttrek::web::core::route_plan $manifest [dict get $config -prefix] $config \
-        [dict get $config -config] [dict get $config -store -config]]
+        $settings [dict get $config -store -config]]
     ::ttrek::web::core::install_component_routes $router
     ::ttrek::web::core::install $router $plan ::ttrek::web::user::request_dispatch
     return $config

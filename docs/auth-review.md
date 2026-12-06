@@ -36,8 +36,4 @@ keyset separate from the database and its backups. Existing unencrypted hashes
 require email password recovery after upgrading; no migration or fallback is
 provided. Restart old pending registrations.
 
-SES delivery is opt-in; hosts configure sender, region, credentials and monitor
-delivery failures. No durable email queue is included. OAuth, phone registration,
-magic-link login, MFA backup codes, roles and account administration are outside
-this package. Hosts own trusted origin/proxy configuration, TLS, delivery and
-scheduled pruning. See [MOUNTING.md](../MOUNTING.md) for the API contract.
+Hosts configure email delivery through SES or SQS and own trusted origins, TLS and scheduled pruning. Account entry points check the selected methods at mount time. Shared verification and MFA steps check the method recorded with the pending challenge. [Mounting contract](../MOUNTING.md#sign-in-methods)

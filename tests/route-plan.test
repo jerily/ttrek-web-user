@@ -12,11 +12,11 @@ test account-plan-defaults {optional account paths are reserved and enabled by s
     list [dict get $login path] [dict get $login methods] [dict get $login handler] \
         [expr {"/accounts/google/start" in [dict get $plan paths] && "/accounts/google/start" ni $paths}] \
         [expr {"/accounts/profile" ni $paths}] [catch {::ttrek::web::core::route_plan $api / $binding}]
-} -result [list /accounts/login {GET POST} [list ::ttrek::web::user::login {tenant {site with spaces}}] 1 1 1]
+} -result [list /accounts/login GET [list ::ttrek::web::user::login {tenant {site with spaces}}] 1 1 1]
 
 test account-plan-enabled {settings and policy enable distinct account features} -body {
     set plan [::ttrek::web::core::route_plan [::ttrek::web::core::manifest ttrek-web-user] /members {} \
-        {google_enabled true} {collect_names true}]
+        {enabled_flows password-login,google default_flow password-login} {collect_names true}]
     set paths [lmap route [dict get $plan routes] {dict get $route path}]
     list [expr {"/members/google/start" in $paths}] [expr {"/members/profile" in $paths}] \
         [expr {"/members/email-login" in $paths}]

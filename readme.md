@@ -1,7 +1,7 @@
 # ttrek-web-user
 
 
-Email/password accounts and optional Google Login mounted on a `tpathexp` site router.
+Email-code, Google, and password accounts mounted on a `tpathexp` site router.
 See [Google Login](docs/google-login.md) for connection setup, explicit linking
 and passwordless account management. Uses `tpersist`/TDBC, `tink-tcl`, `tmfa`, `tqrcodegen`, `ksuid-tcl`,
 `jinja2-tcl`, `tjson`, `bcrypt-tcl`, and `twebserver`. The package owns its routes, templates, account records,
@@ -20,8 +20,16 @@ set router [::tpathexp::router]
 set accounts [::ttrek::web::user::mount $router -connection $connection -policy [dict replace $policy tenant example] \
     -secret_config [dict create aead_keyset $aeadKeyset mac_keyset $macKeyset email_hash_salt $emailHashSalt] \
     -config [dict create prefix /user origin https://community.example issuer Community \
+        enabled_flows email-login,password-login default_flow email-login \
         title Account email_enabled true email_from accounts@community.example email_region us-east-1 master_template $siteMaster]]
 ```
+
+Choose the methods a site offers with `enabled_flows` and its first screen with `default_flow`.
+With `email-login` alone, Sign in and Register both open the same email form. A new
+address becomes an account when its owner confirms the code. With `google` alone,
+both entries offer **Continue with Google**. Select `password-login` to offer password
+registration, recovery and password changes. A mount with no flow settings uses
+`password-login`. [Configuration and migration](MOUNTING.md#sign-in-methods)
 
 `aeadKeyset` is Tink AES256_GCM keyset JSON; `macKeyset` is HMAC_SHA256
 keyset JSON. Both belong in `-secret_config`, together with `email_hash_salt`. Store keyset JSON securely outside the database/repository and
@@ -75,7 +83,7 @@ The lifetimes, password and TOTP policy below are defaults. Configure them in
   that email. A claimed username can be replaced on the verification form.
   Existing accounts cannot be overwritten by registration.
 - Set `registration_captcha true` in `create -config` to show a CAPTCHA inside
-  registration and forgotten-password forms, before any account changes or email.
+  registration, email-code request and forgotten-password forms, before any account changes or email.
   Login independently requires CAPTCHA before the third password check after two
   failures from the same IP by default (`login_captcha_after 3`,
   `login_captcha_window 900`). Set the threshold to 0 to disable login CAPTCHA.

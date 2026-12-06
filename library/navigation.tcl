@@ -22,19 +22,37 @@ proc ::ttrek::web::user::request_target {request} {
     safe_return_to $target
 }
 
-# Read one optional return destination; invalid destinations are ignored.
-proc ::ttrek::web::user::requested_return_to {request} {
-    if {![dict exists $request queryString]} {return {}}
-    set value {}
-    set seen 0
-    foreach pair [split [dict get $request queryString] &] {
+# Preserve repeated parameters so callers can reject ambiguous destinations and methods.
+proc ::ttrek::web::user::query_values {request name} {
+    set values {}
+    foreach pair [split [dict getdef $request queryString {}] &] {
         set at [string first = $pair]
-        if {$at < 1 || [::ttrek::web::core::decode [string range $pair 0 [expr {$at - 1}]]] ne "return_to"} {continue}
-        if {$seen} {return {}}
-        set seen 1
-        set value [::ttrek::web::core::decode [string range $pair [expr {$at + 1}] end]]
+        if {$at < 0} {set at [string length $pair]}
+        if {[::ttrek::web::core::decode [string range $pair 0 [expr {$at - 1}]]] eq $name} {
+            lappend values [::ttrek::web::core::decode [string range $pair [expr {$at + 1}] end]]
+        }
     }
-    safe_return_to $value
+    return $values
+}
+
+proc ::ttrek::web::user::requested_return_to {request} {
+    set values [query_values $request return_to]
+    if {[llength $values] == 1} {return [safe_return_to [lindex $values 0]]}
+    return {}
+}
+
+# Keep the password signup/sign-in intent when switching from a shared entry form.
+proc ::ttrek::web::user::entry_view {intent flow} {
+    switch -- $flow {
+        password-login {return $intent}
+        email-login - google {return $flow}
+        default {return unavailable}
+    }
+}
+proc ::ttrek::web::user::flow_url {prefix intent flow target} {
+    set query [return_query $target]
+    if {$query ne {}} {append query &} else {set query ?}
+    return $prefix/$intent${query}flow=$flow
 }
 
 # Share the destination between login, registration, verification and MFA forms.

@@ -32,9 +32,12 @@ proc ::ttrek::web::user::account_action_fields {config user public grants csrf r
     dict set fields collect_profile [list BOOL [expr {[property $store collect_names] || [property $store collect_display_name] || [property $store collect_username]}]]
     dict set fields verification_emails_enabled [list BOOL [property $store verification_emails_enabled]]
     dict set fields can_manage_users [list BOOL [permission_granted $grants users.manage]]
-    dict set fields google_enabled [list BOOL [dict get $config -config google_enabled]]
-    dict set fields password_enabled [list BOOL [expr {$user eq {} || [has_password $user]}]]
-    dict set fields google_linked [list BOOL [expr {$user ne {} && [google_linked $store [dict get $user id]]}]]
+    dict set fields google_available [list BOOL [flow_enabled $config google]]
+    dict set fields email_login_available [list BOOL [flow_enabled $config email-login]]
+    dict set fields password_login_available [list BOOL [flow_enabled $config password-login]]
+    dict set fields password_enabled [list BOOL [expr {[flow_enabled $config password-login] && ($user eq {} || [has_password $user])}]]
+    dict set fields separate_registration [list BOOL [expr {[dict get $config -default-flow] eq "password-login"}]]
+    dict set fields google_linked [list BOOL [expr {[flow_enabled $config google] && $user ne {} && [google_linked $store [dict get $user id]]}]]
     return $fields
 }
 
@@ -81,6 +84,7 @@ proc ::ttrek::web::user::menu_fields {config properties request context} {
     set user [current_user $config $request $context]
     set fields [text_fields [dict create prefix [dict get $config -prefix] assets [dict get $config -config assets_url] \
         account_home [dict get $config -account-home]]]
+    dict set fields separate_registration [list BOOL [expr {[dict get $config -default-flow] eq "password-login"}]]
     dict set fields signed_in [list BOOL [expr {$user ne {}}]]
     if {$user ne {}} {
         lassign [menu_identity [dict get $config -store] $user [dict getdef $properties identity auto]] label initials

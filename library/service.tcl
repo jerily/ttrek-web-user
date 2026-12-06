@@ -21,7 +21,7 @@ proc ::ttrek::web::user::action_login {config row fields} {
     if {$kind eq "auth"} {set changes [dict create last_login_at [clock seconds] last_seen_at [clock seconds]]}
     save_user $store $user $changes
     set staySignedIn [expr {[dict exists $fields stay_signed_in] && [dict get $fields stay_signed_in] eq "1"}]
-    dict set result token [rotate $store $row $kind [dict get $user id] {} $staySignedIn]
+    dict set result token [rotate $store $row $kind [dict get $user id] {} $staySignedIn password-login]
     dict set result view [expr {$kind eq "auth" ? "account" : "two-factor"}]
     return $result
 }
@@ -68,7 +68,7 @@ proc ::ttrek::web::user::action_reset {config row fields} {
 proc ::ttrek::web::user::action_change_password {config row fields} {
     set store [dict get $config -store]
     set user [require_user $store $row]
-    confirm_credentials $store $row $user [field_or_empty $fields current_password]
+    confirm_credentials $config $row $user [field_or_empty $fields current_password]
     if {[dict get $fields password] ne [dict get $fields confirm_password]} {fail_message 400 new_passwords_do_not_match}
     set hash [password_hash [dict get $fields password] [dict get $store -config]]
     set uid [dict get $user id]
@@ -85,7 +85,7 @@ proc ::ttrek::web::user::action_change_password {config row fields} {
 proc ::ttrek::web::user::action_close_account {config row fields} {
     set store [dict get $config -store]
     set user [require_user $store $row]
-    confirm_credentials $store $row $user [field_or_empty $fields current_password]
+    confirm_credentials $config $row $user [field_or_empty $fields current_password]
     # Serialize closure with password/profile/MFA changes before removing data.
     set user [save_user $store $user {}]
     set uid [dict get $user id]
@@ -109,7 +109,7 @@ proc ::ttrek::web::user::action_two_factor {config row fields} {
     set store [dict get $config -store]
     set uid [dict get $row uid]
     set result [dict create message {} debug_code {} delivery {}]
-    if {[dict get $row kind] ne "two-factor"} {fail_message 401 sign_in_first}
+    if {[dict get $row kind] ne "two-factor" || ![challenge_allowed $config $row]} {fail_message 401 sign_in_first}
     set user [user_by_id $store $uid]
     if {$user eq {} || ![dict get $user active] || [dict get $user mfa_secret] eq {}} {fail_message 401 sign_in_again}
     set secret [unseal $store [dict get $user mfa_secret] [list mfa $uid]]
@@ -123,7 +123,7 @@ proc ::ttrek::web::user::action_two_factor {config row fields} {
         dict set changes last_email_login_at $now
     }
     save_user $store $user $changes
-    dict set result token [rotate $store $row auth $uid {} [session_persistent $row]]
+    dict set result token [rotate $store $row auth $uid {} [session_persistent $row] [dict getdef $row auth_flow {}]]
     if {[dict exists $row google_verified_at]} {google_mark_session $store [dict get $result token] [dict get $row google_verified_at]}
     if {[dict exists $row email_verified_at]} {email_mark_session $store [dict get $result token] [dict get $row email_verified_at]}
     dict set result view account
@@ -139,17 +139,17 @@ proc ::ttrek::web::user::action_two_factor_setup {config row fields} {
     if {![dict get $user verified]} {fail_message 403 mfa_requires_verified_email}
     if {[dict get $user mfa_secret] ne {}} {fail_message 409 mfa_already_enabled}
     if {[dict get $fields operation] eq "begin"} {
-        confirm_credentials $store $row $user [field_or_empty $fields password]
+        set proof [confirm_credentials $config $row $user [field_or_empty $fields password]]
         package require tmfa
         set secret [string trimright [::tmfa::base32_encode [::twebserver::random_bytes 20]] =]
         if {[::tsession::sql::update [dict get $store -sessions] [dict get $row id] \
-            [dict create pending_secret [seal $store $secret [list mfa $uid]] expires [expr {[clock seconds] + [property $store challenge_ttl]}]]] != 1} {
+            [dict create pending_secret_flow $proof pending_secret [seal $store $secret [list mfa $uid]] expires [expr {[clock seconds] + [property $store challenge_ttl]}]]] != 1} {
             fail_message 409 session_changed_retry_the_request
         }
         dict set result token {}
         dict set result view two-factor/setup
     } elseif {[dict get $fields operation] eq "confirm"} {
-        if {[dict get $row pending_secret] eq {}} {fail_message 400 start_authenticator_setup_first}
+        if {[dict get $row pending_secret] eq {} || ![setup_proof_allowed $config $row $user]} {fail_message 400 start_authenticator_setup_first}
         set secret [unseal $store [dict get $row pending_secret] [list mfa $uid]]
         set step [totp_step $store $secret [dict get $fields code] -1]
         if {$step < 0} {fail_message 401 invalid_authenticator_code}
@@ -169,7 +169,7 @@ proc ::ttrek::web::user::action_two_factor_disable {config row fields} {
     set uid [dict get $row uid]
     set result [dict create message {} debug_code {} delivery {}]
     set user [require_user $store $row]
-    confirm_credentials $store $row $user [field_or_empty $fields password]
+    confirm_credentials $config $row $user [field_or_empty $fields password]
     if {[dict get $user mfa_secret] eq {}} {fail_message 401 invalid_credentials}
     set secret [unseal $store [dict get $user mfa_secret] [list mfa $uid]]
     if {[totp_step $store $secret [dict get $fields code] [dict get $user last_step]] < 0} {fail_message 401 authenticator_code_rejected}

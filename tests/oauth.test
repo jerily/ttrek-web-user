@@ -22,7 +22,7 @@ proc ::googletest::setup {{settings {}}} {
     $::authtest::router destroy
     set ::authtest::router [::tpathexp::router]
     set ::authtest::config [::ttrek::web::user::mount $::authtest::router -store $::authtest::store \
-        -config [dict merge {origin https://community.test google_enabled true google_client_id fake-client google_redirect_uri https://community.test/user/google/callback email_enabled true email_region us-east-1 email_from accounts@example.test} $settings] \
+        -config [dict merge {origin https://community.test enabled_flows password-login,google default_flow password-login google_client_id fake-client google_redirect_uri https://community.test/user/google/callback email_enabled true email_region us-east-1 email_from accounts@example.test} $settings] \
         -secret_config {google_client_secret fake-secret-never-render}]
     set client [dict get $::authtest::config -google-client]
     set configVar [info object namespace $client]::config
@@ -33,8 +33,8 @@ proc ::googletest::setup {{settings {}}} {
     set ::googletest::subject google-user; set ::googletest::address google@example.com; set ::googletest::tamper {}
     ::authtest::call GET /user/login
 }
-proc ::googletest::start {{fields {}}} {
-    set status [::authtest::call POST /user/google/start $fields]
+proc ::googletest::start {{fields {}} {query {}}} {
+    set status [::authtest::call POST /user/google/start$query $fields]
     if {$status != 302} {error "Google start failed: $::authtest::last"}
     set url [dict get $::authtest::last headers Location]
     set fields [::oauth2::core::form_decode [lindex [split $url ?] 1]]
@@ -112,7 +112,7 @@ test google-gmail {verified Gmail signs in without an independent email challeng
 } -cleanup ::googletest::cleanup -result {302 person@gmail.com {}}
 
 test google-third-party {a third-party Google address must prove mailbox ownership before signup and subsequent login} -setup {
-    ::googletest::setup
+    ::googletest::setup {enabled_flows google default_flow google}
 } -body {
     set ::googletest::hd {}
     set store $::authtest::store
@@ -176,8 +176,24 @@ test google-passwordless {recent provider proof allows setting password but unli
     lappend result [::ttrek::web::user::password_ok $::authtest::store $user $::authtest::password]
     set result
 } -cleanup {::googletest::cleanup} -result {409 200 1}
+test google-only-proof {a member can confirm Google from a sensitive form and cannot unlink their sole method} -setup {
+    ::googletest::setup {enabled_flows google default_flow google account_home /work}
+} -body {
+    ::authtest::call GET [::googletest::start]
+    ::authtest::call GET /user/close-account
+    set html [dict get $::authtest::last body]
+    set result [list [string match {*action="/user/google/start?return_to=%2Fuser%2Fclose-account"*} $html] \
+        [string match {*name="current_password"*} $html] [string match {*/user/email-login*} $html] \
+        [::authtest::call POST /user/google/unlink]]
+    set row [::ttrek::web::user::session $::authtest::store [::authtest::token]]
+    ::tsession::sql::update [dict get $::authtest::store -sessions] [dict get $row id] {google_verified_at 0}
+    lappend result [::authtest::call POST /user/close-account] \
+        [::authtest::call GET [::googletest::start {intent reauth} ?return_to=%2Fuser%2Fclose-account]] \
+        [dict get $::authtest::last headers Location] [::authtest::call GET /user/close-account] [::authtest::call POST /user/close-account]
+} -cleanup ::googletest::cleanup -result {1 0 0 409 401 302 /user/close-account 200 200}
+
 test google-link-email-proof {a passwordless email account links Google only after recent email verification} -setup {
-    ::googletest::setup {email_login_enabled true}
+    ::googletest::setup {enabled_flows password-login,google,email-login default_flow password-login}
 } -body {
     ::authtest::call GET /user/email-login
     ::authtest::call POST /user/email-login {email new@example.com}

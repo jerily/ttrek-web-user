@@ -1,7 +1,6 @@
 # Email-code sign-in
 
-Version 0.6.1 adds optional sign-in with a six-digit code. Enable
-`email_login_enabled true` in the mount's `-config`. With `require_email_delivery`, `email_enabled`
+Select `enabled_flows email-login default_flow email-login` in the mount’s `-config` for a single six-digit-code entry. With `require_email_delivery`, `email_enabled`
 and `aws_email_enabled` must also be true. Configure SES or an SQS queue and its worker. Queued sign-in codes expire with the challenge.
 
 Password registration has a separate mount option, `login_after_email_verification`
@@ -12,7 +11,7 @@ Run `::ttrek::web::user::initdb $connection $policy` before serving the new vers
 migration adds `web_user_users.last_email_login_at`, defaulting to zero for
 existing users. No new keys or private configuration values are required.
 
-The login page offers a link to `$prefix/email-login`. A CSRF-protected POST
+Both login and registration open the email form when it is the default. Other configured entry screens offer it as an alternative. A CSRF-protected POST
 requests a code; `$prefix/email-login/verify` accepts it. Both routes allow GET
 to display their forms. Existing `return_to` validation and “Stay signed in”
 behavior apply. All existing active accounts can use a code, including accounts
@@ -27,15 +26,14 @@ The pending address is encrypted in the expiring browser challenge. Existing
 accounts created in another browser are reused with their credentials and MFA
 intact. Unconfirmed registrations never supply a password or profile for the
 new account. A completed email sign-in provides five minutes of identity proof
-for passwordless account changes, setting a password, and linking Google.
+for sensitive account changes. Setting a password requires `password-login`. Linking Google requires `google` and a connected client.
 
 Codes are generated with the package's secure random generator and stored only
 as keyed verifiers in expiring, browser-bound SQL sessions. Successful use
 atomically consumes the challenge and rotates the session. Wrong attempts
 remain counted after transaction rollback and across rate-limit windows.
 `challenge_limit` bounds guesses, `code_ttl` controls expiry, `resend_cooldown`
-limits mail requests, and the existing account/IP and registration CAPTCHA
-policies apply. A code from password recovery cannot sign a user in.
+limits mail requests, and the existing account/IP limits, registration honeypot and registration CAPTCHA policies apply. A code from password recovery cannot sign a user in.
 
 MFA enrollment requires verified email. Users who enabled MFA must complete it
 before they are authenticated. Only a completed sign-in updates

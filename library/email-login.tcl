@@ -4,6 +4,9 @@ proc ::ttrek::web::user::action_email_login {config row fields} {
     set store [dict get $config -store]
     set address [email [dict get $fields email]]
     set user [user_by_email $store $address]
+    if {[dict get $row kind] eq "auth" && ($user eq {} || [dict get $user id] ne [dict get $row uid])} {
+        fail_message 400 confirm_account_email
+    }
     set code [verification_code]
     set uid {}
     set delivery {}
@@ -58,11 +61,11 @@ proc ::ttrek::web::user::action_email_login_verify {config row fields} {
             }
         }
     }
-    return [sign_in_with_verified_email $store $row $user]
+    return [sign_in_with_verified_email $store $row $user email-login]
 }
 
 # A verified email challenge satisfies the first factor for either email flow.
-proc ::ttrek::web::user::sign_in_with_verified_email {store row user} {
+proc ::ttrek::web::user::sign_in_with_verified_email {store row user flow} {
     if {$user eq {} || ![dict get $user active]} {
         fail_message 400 invalid_or_expired_code
     }
@@ -74,7 +77,7 @@ proc ::ttrek::web::user::sign_in_with_verified_email {store row user} {
         set changes [dict merge $changes [dict create last_login_at $now last_seen_at $now last_email_login_at $now]]
     }
     save_user $store $user $changes
-    set token [rotate $store $row $kind [dict get $user id] {} [session_persistent $row]]
+    set token [rotate $store $row $kind [dict get $user id] {} [session_persistent $row] $flow]
     email_mark_session $store $token [clock seconds] [expr {$kind eq "two-factor"}]
     return [dict create token $token view [expr {$kind eq "auth" ? "account" : "two-factor"}] \
         message {} debug_code {} delivery {}]

@@ -4,13 +4,13 @@ namespace import ::tcltest::*
 if {![llength [info commands ::authtest::setup]]} {source [file join [file dirname [info script]] auth.test]}
 namespace eval ::emaillogintest {}
 proc ::emaillogintest::setup {{policy {}}} {
-    ::authtest::setup LOCAL [dict merge {bcrypt_cost 4} $policy] {email_login_enabled true}
+    ::authtest::setup LOCAL [dict merge {bcrypt_cost 4} $policy] {enabled_flows password-login,email-login default_flow password-login}
     ::authtest::register
     ::authtest::call POST /user/logout
     set ::authtest::delivered {}
 }
 proc ::emaillogintest::setup_unverified {{policy {}}} {
-    ::authtest::setup LOCAL [dict merge {bcrypt_cost 4} $policy] {email_login_enabled true}
+    ::authtest::setup LOCAL [dict merge {bcrypt_cost 4} $policy] {enabled_flows password-login,email-login default_flow password-login}
     ::authtest::legacy_unverified_user
 }
 proc ::emaillogintest::start {{address person@example.com} {query {}} {persistent 0}} {
@@ -46,7 +46,7 @@ test email-login-2 {production responses do not disclose eligibility; new addres
     $::authtest::router destroy
     set ::authtest::router [::tpathexp::router]
     set ::authtest::config [::ttrek::web::user::mount $::authtest::router -store $::authtest::store \
-        -config {origin https://community.test email_enabled true email_login_enabled true email_region us-east-1 email_from accounts@example.test}]
+        -config {origin https://community.test email_enabled true enabled_flows password-login,email-login default_flow password-login email_region us-east-1 email_from accounts@example.test}]
     set messages {}
     set statuses {}
     foreach address {missing@example.com inactive@example.com unverified@example.com person@example.com} {
@@ -183,7 +183,7 @@ test email-login-10 {disabling an account after sending a code prevents verifica
 } -cleanup ::authtest::cleanup -result {400 1 0 0}
 
 test email-signup {new visitors become verified passwordless users only after proving email; names can be added later} -setup {
-    ::authtest::setup LOCAL {bcrypt_cost 4 collect_names true} {email_login_enabled true}
+    ::authtest::setup LOCAL {bcrypt_cost 4 collect_names true} {enabled_flows password-login,email-login default_flow password-login}
 } -body {
     set store $::authtest::store
     set result [list [::emaillogintest::start new@example.com ?return_to=%2Fdocs 1]]
@@ -212,7 +212,7 @@ test email-signup {new visitors become verified passwordless users only after pr
 } -cleanup ::authtest::cleanup -result {200 0 1 1 400 0 302 /docs 1 1 0 1 {} {} 1 1 1 200 Ada}
 
 test email-signup-boundaries {new-account codes remain browser-bound, single-use, expiring and subject to CSRF} -setup {
-    ::authtest::setup LOCAL {bcrypt_cost 4} {email_login_enabled true}
+    ::authtest::setup LOCAL {bcrypt_cost 4} {enabled_flows password-login,email-login default_flow password-login}
 } -body {
     set store $::authtest::store
     ::emaillogintest::start new@example.com
@@ -239,7 +239,7 @@ test email-signup-boundaries {new-account codes remain browser-bound, single-use
 } -cleanup ::authtest::cleanup -result {400 403 400 403 0 200 403 1}
 
 test email-signup-pending {email signup never inherits an unconfirmed registration's password or profile} -setup {
-    ::authtest::setup LOCAL {bcrypt_cost 4} {email_login_enabled true}
+    ::authtest::setup LOCAL {bcrypt_cost 4} {enabled_flows password-login,email-login default_flow password-login}
 } -body {
     set store $::authtest::store
     ::authtest::call GET /user/register
@@ -255,7 +255,7 @@ test email-signup-pending {email signup never inherits an unconfirmed registrati
 } -cleanup ::authtest::cleanup -result {200 0 1 0}
 
 test email-signup-race {a newly registered account is reused with its MFA, while disabled accounts remain blocked} -setup {
-    ::authtest::setup LOCAL {bcrypt_cost 4} {email_login_enabled true}
+    ::authtest::setup LOCAL {bcrypt_cost 4} {enabled_flows password-login,email-login default_flow password-login}
 } -body {
     set store $::authtest::store
     set result {}
@@ -277,7 +277,7 @@ test email-signup-race {a newly registered account is reused with its MFA, while
 } -cleanup ::authtest::cleanup -result {200 1 existing-password 1 0 two-factor 400 1 existing-password 0 0 2}
 
 test email-passwordless {recent email proof permits setting a password, and expires after five minutes} -setup {
-    ::authtest::setup LOCAL {bcrypt_cost 4} {email_login_enabled true}
+    ::authtest::setup LOCAL {bcrypt_cost 4} {enabled_flows password-login,email-login default_flow password-login}
 } -body {
     ::emaillogintest::start new@example.com
     ::authtest::call POST /user/email-login/verify [dict create code [lindex $::authtest::delivered 2]]

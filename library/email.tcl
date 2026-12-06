@@ -13,7 +13,7 @@ proc ::ttrek::web::user::validate_email_config {config} {
         error "email_queue_enabled must be a boolean"
     }
     set store [dict get $config -store]
-    if {[dict exists $settings email_login_enabled] && [dict get $settings email_login_enabled] &&
+    if {[flow_enabled $config email-login] &&
         [property $store require_email_delivery] && ![dict get $settings email_enabled]} {
         error "Email sign-in needs email_enabled when require_email_delivery is enabled"
     }
@@ -86,7 +86,11 @@ proc ::ttrek::web::user::email_message {config purpose destination code} {
     if {$purpose in {verify reset login}} {
         append text "\n\nThis code expires in [property [dict get $config -store] code_ttl] seconds. Never share it."
     } else {
-        append text "\n\nIf you did not make this change, recover your account at $account/forgot and contact the site administrator."
+        if {[flow_enabled $config password-login]} {
+            append text "\n\nIf you did not make this change, recover your account at $account/forgot and contact the site administrator."
+        } else {
+            append text "\n\nIf you did not make this change, contact the site administrator."
+        }
     }
     return [dict create from [dict get $settings email_from] to [list $destination] subject $subject text $text]
 }

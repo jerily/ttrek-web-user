@@ -29,7 +29,7 @@ proc ::authtest::pending {{password {}}} {
 
 foreach {emailLogin signIn expected} {true true 1 true false 0 false true 1 false false 0} {
     test registrations-sign-in-$emailLogin-$signIn {registration verification follows its sign-in option independently of email login} -setup {
-        ::authtest::setup LOCAL {bcrypt_cost 4} [dict create email_login_enabled $emailLogin login_after_email_verification $signIn]
+        ::authtest::setup LOCAL {bcrypt_cost 4} [dict create enabled_flows [expr {$emailLogin ? "password-login,email-login" : "password-login"}] default_flow password-login login_after_email_verification $signIn]
     } -body {
         lassign [::authtest::pending] browser code
         set wrong [expr {$code eq "000000" ? "111111" : "000000"}]
@@ -48,7 +48,7 @@ test registrations-sign-in-mfa {verification for an existing unverified account 
     set ::authtest::verified {}
     proc ::authtest::on_verified {request uid} {lappend ::authtest::verified $uid}
     ::authtest::setup LOCAL {bcrypt_cost 4} {
-        email_login_enabled true login_after_email_verification true verified_identity_callback ::authtest::on_verified
+        enabled_flows password-login,email-login default_flow password-login login_after_email_verification true verified_identity_callback ::authtest::on_verified
     }
 } -body {
     ::authtest::legacy_unverified_user

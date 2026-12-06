@@ -11,9 +11,6 @@ proc ::ttrek::web::user::connect {config} {
 proc ::ttrek::web::user::initdb {connection config} {
     variable root
     set mysql [expr {[db_dialect $connection] eq "mysql"}]
-    if {$mysql && [dict getdef $config google_enabled false]} {
-        error "Google login requires a SQLite or PostgreSQL OAuth store."
-    }
     ::tsession::initdb $connection $config
     db_apply_schema $connection [file join $root sql schema.json] -additive true
     migrate_registrations $connection

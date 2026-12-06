@@ -95,6 +95,7 @@ proc ::ttrek::web::user::action_verify {config row fields} {
     set uid [dict get $row uid]
     set kind [dict get $row kind]
     if {$kind ni {verify verify-email google-verify}} {fail_message 400 invalid_or_expired_code}
+    if {![challenge_allowed $config $row]} {fail_message 403 flow_unavailable}
     check_code $store $row $kind [dict get $fields code]
     if {$kind eq "google-verify"} {
         return [google_complete $config $row [pending_google_identity $store $row] login {} 1]
@@ -110,7 +111,7 @@ proc ::ttrek::web::user::action_verify {config row fields} {
         set row {}
     }
     if {[verification_signs_in $config]} {
-        return [sign_in_with_verified_email $store $row [user_by_id $store $uid]]
+        return [sign_in_with_verified_email $store $row [user_by_id $store $uid] password-login]
     }
     if {$kind eq "verify-email"} {
         set user [user_by_id $store $uid]
@@ -126,6 +127,7 @@ proc ::ttrek::web::user::action_resend_verification {config row fields} {
     if {![property $store verification_emails_enabled]} {fail_message 403 verification_emails_are_disabled}
     set uid [dict get $row uid]
     set kind [dict get $row kind]
+    if {!([challenge_allowed $config $row] || ($kind eq "auth" && [flow_enabled $config password-login]))} {fail_message 403 flow_unavailable}
     if {$kind eq "google-verify"} {
         return [google_email_challenge $config $row [pending_google_identity $store $row]]
     }

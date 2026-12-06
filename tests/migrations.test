@@ -33,7 +33,7 @@ foreach {mode constraint} {LOCAL {} PROD migration_pg} {
             [::ttrek::web::user::unseal $store [dict get [::ttrek::web::user::registration $store pending] password] {password-hash pending}]]
         set result [lreplace $result 2 2 [expr {[lindex $result 2] eq $hash}]]
         ::tpersist::db_transaction $db {
-            set config [dict create -store $store -config {email_login_enabled false login_after_email_verification false}]
+            set config [dict create -store $store -flows password-login -config {enabled_flows password-login default_flow password-login login_after_email_verification false}]
             ::ttrek::web::user::action_verify $config [::ttrek::web::user::session $store $token] {code 000123}
         }
         lappend result [dict get [::ttrek::web::user::user_by_id $store pending] active] \

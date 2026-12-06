@@ -1,6 +1,27 @@
 # Public configuration and navigation helpers, without account services.
-package require ttrek-web-core 0.2.12
+package require ttrek-web-core 0.2.19
 namespace eval ::ttrek::web::user {}
+
+# Normalize the public mount settings before opening providers or registering routes.
+proc ::ttrek::web::user::flow_settings {settings} {
+    set flows {}
+    foreach item [split [dict getdef $settings enabled_flows password-login] ,] {
+        set flow [string trim $item]
+        if {$flow ni {email-login google password-login} || $flow in $flows} {
+            error "enabled_flows requires distinct values from email-login, google, password-login; got '$flow'"
+        }
+        lappend flows $flow
+    }
+    if {![llength $flows]} {error "enabled_flows requires at least one sign-in method"}
+    set default [dict getdef $settings default_flow [lindex $flows 0]]
+    if {$default ni $flows} {error "default_flow '$default' must be in enabled_flows"}
+    dict create enabled_flows [join $flows ,] default_flow $default
+}
+
+# The mount resolves provider availability once. Public configuration retains the requested list.
+proc ::ttrek::web::user::flow_enabled {config flow} {
+    expr {$flow in [dict get $config -flows]}
+}
 
 # Evaluate only concrete requests. Generate the possible namespace grants from
 # the requested name so stored values never act as arbitrary glob patterns.
@@ -55,4 +76,4 @@ proc ::ttrek::web::user::fail {status message} {return -code error -errorcode [l
 
 source [file join [file dirname [info script]] copy.tcl]
 source [file join [file dirname [info script]] navigation.tcl]
-package provide ttrek-web-user::config 2.2
+package provide ttrek-web-user::config 2.3

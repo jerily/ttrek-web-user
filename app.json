@@ -51,9 +51,9 @@
     }
   },
   "inputs": {
-    "settings.google_enabled": {"type": "boolean", "default": false, "summary": "Enable the Google sign-in and account-linking routes."},
+    "settings.enabled_flows": {"type": "string", "default": "password-login", "summary": "Comma-separated sign-in methods: email-login, google, password-login."},
     "settings.account_home": {"type": "string", "default": "", "summary": "Local account page used after sign-in and for account navigation. An explicit safe return_to takes precedence."},
-    "settings.email_login_enabled": {"type": "boolean", "default": false, "summary": "Enable passwordless sign-in with an emailed code."},
+    "settings.default_flow": {"type": "string", "default": "", "summary": "Initial sign-in method. When omitted, the first enabled method is used."},
     "settings.login_after_email_verification": {"type": "boolean", "default": false, "summary": "Sign users in after registration email verification. Enrolled users still complete MFA."},
     "policy.collect_names": {"type": "boolean", "default": false, "summary": "Collect first and last names and enable profile editing."},
     "policy.collect_display_name": {"type": "boolean", "default": false, "summary": "Collect an optional public display name and enable profile editing."},
@@ -66,39 +66,39 @@
       "id": "google.link", "summary": "Show the signed-in account's Google linking form.",
       "methods": ["GET"], "path": "/google/link",
       "access": {"signedIn": true},
-      "when": {"anyTrue": ["settings.google_enabled"]},
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "google"}},
       "handler": ["::ttrek::web::user::google_link", {"bind": "config"}]
     },
     {
       "id": "google.start", "summary": "Start Google sign-in, linking, or reauthentication.",
       "methods": ["POST"], "path": "/google/start",
-      "when": {"anyTrue": ["settings.google_enabled"]},
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "google"}},
       "handler": ["::ttrek::web::user::google_start", {"bind": "config"}]
     },
     {
       "id": "google.callback", "summary": "Complete the Google flow for the initiating browser session.",
       "methods": ["GET"], "path": "/google/callback",
-      "when": {"anyTrue": ["settings.google_enabled"]},
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "google"}},
       "handler": ["::ttrek::web::user::google_callback", {"bind": "config"}]
     },
     {
-      "id": "google.unlink", "summary": "Unlink Google after the signed-in account confirms its password.",
+      "id": "google.unlink", "summary": "Unlink Google after confirming another available sign-in method.",
       "methods": ["POST"], "path": "/google/unlink",
       "access": {"signedIn": true},
-      "when": {"anyTrue": ["settings.google_enabled"]},
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "google"}},
       "handler": ["::ttrek::web::user::google_unlink", {"bind": "config"}]
     },
     {
       "id": "email-login", "summary": "Request an email sign-in code for this browser.",
       "methods": ["GET", "POST"], "path": "/email-login",
-      "when": {"anyTrue": ["settings.email_login_enabled"]},
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "email-login"}},
       "handler": ["::ttrek::web::user::email_login", {"bind": "config"}],
       "operations": {"POST": "schemas/operations.json#/email-login"}
     },
     {
       "id": "email-login.verify", "summary": "Verify the email sign-in code for this browser.",
       "methods": ["GET", "POST"], "path": "/email-login/verify",
-      "when": {"anyTrue": ["settings.email_login_enabled"]},
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "email-login"}},
       "handler": ["::ttrek::web::user::email_login_verify", {"bind": "config"}],
       "operations": {"POST": "schemas/operations.json#/email-login~1verify"}
     },
@@ -141,8 +141,14 @@
       "handler": ["::ttrek::web::user::admin_stylesheet"]
     },
     {
-      "id": "register", "summary": "Register an account with email and password.",
-      "methods": ["GET", "POST"], "path": "/register",
+      "id": "register", "summary": "Show the configured account registration entry point.",
+      "methods": ["GET"], "path": "/register",
+      "handler": ["::ttrek::web::user::register", {"bind": "config"}]
+    },
+    {
+      "id": "register.password", "summary": "Submit the password registration form.",
+      "methods": ["POST"], "path": "/register",
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "password-login"}},
       "handler": ["::ttrek::web::user::register", {"bind": "config"}],
       "operations": {"POST": "schemas/operations.json#/register"}
     },
@@ -159,26 +165,35 @@
       "operations": {"POST": "schemas/operations.json#/resend-verification"}
     },
     {
-      "id": "login", "summary": "Sign in with an email address and password.",
-      "methods": ["GET", "POST"], "path": "/login",
+      "id": "login", "summary": "Show the configured sign-in entry point.",
+      "methods": ["GET"], "path": "/login",
+      "handler": ["::ttrek::web::user::login", {"bind": "config"}]
+    },
+    {
+      "id": "login.password", "summary": "Submit the password sign-in form.",
+      "methods": ["POST"], "path": "/login",
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "password-login"}},
       "handler": ["::ttrek::web::user::login", {"bind": "config"}],
       "operations": {"POST": "schemas/operations.json#/login"}
     },
     {
       "id": "forgot", "summary": "Request a password recovery code.",
       "methods": ["GET", "POST"], "path": "/forgot",
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "password-login"}},
       "handler": ["::ttrek::web::user::forgot", {"bind": "config"}],
       "operations": {"POST": "schemas/operations.json#/forgot"}
     },
     {
       "id": "reset", "summary": "Reset the password with the browser's recovery code.",
       "methods": ["GET", "POST"], "path": "/reset",
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "password-login"}},
       "handler": ["::ttrek::web::user::reset", {"bind": "config"}],
       "operations": {"POST": "schemas/operations.json#/reset"}
     },
     {
       "id": "change-password", "summary": "Change or set the signed-in account's password.",
       "methods": ["GET", "POST"], "path": "/change-password",
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "password-login"}},
       "access": {"signedIn": true},
       "handler": ["::ttrek::web::user::change_password", {"bind": "config"}],
       "operations": {"POST": "schemas/operations.json#/change-password"}

@@ -1,5 +1,5 @@
-package require -exact ttrek-web-user::manifest 2.0.11
-package require ttrek-web-user::config 2.2
+package require -exact ttrek-web-user::manifest 2.1.0
+package require ttrek-web-user::config 2.3
 package require ttrek-web-user::request
 #
 # Copyright Jerily LTD. All Rights Reserved.
@@ -21,4 +21,4 @@ namespace eval ::ttrek::web::user {
     }
     unset name module
 }
-package provide ttrek-web-user 2.0.11
+package provide ttrek-web-user 2.1.0

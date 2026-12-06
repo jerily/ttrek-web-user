@@ -13,7 +13,7 @@ namespace eval ::mailtest {}
 proc ::mailtest::setup {} {
     variable calls {}
     variable fail 0
-    variable config [dict create -prefix /members \
+    variable config [dict create -prefix /members -flows password-login \
         -store [dict create -config {require_email_delivery true aws_email_enabled true code_ttl 900 verification_emails_enabled true}] \
         -config {email_enabled true email_from sender@example.com email_region us-east-1 title Garden origin https://garden.test}]
     rename ::aws::ses::create ::mailtest::real_create

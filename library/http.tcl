@@ -105,7 +105,7 @@ proc ::ttrek::web::user::render {config view token {extra {}} {requestContext {}
         }
     }
     if {$view in {account profile change-password close-account two-factor/setup two-factor/disable google/link}} {require_user $store $row}
-    if {$view eq "two-factor/setup" && [dict get $row pending_secret] ne {}} {
+    if {$view eq "two-factor/setup" && [dict get $row pending_secret] ne {} && [setup_proof_allowed $config $row $user]} {
         set secret [unseal $store [dict get $row pending_secret] [list mfa [dict get $user id]]]
         package require tmfa
         set uri [::tmfa::keyuri $secret totp [dict get $fields email] -issuer [dict get $config -config issuer] {*}[totp_options $store]]
@@ -114,7 +114,7 @@ proc ::ttrek::web::user::render {config view token {extra {}} {requestContext {}
         dict set fields secret $secret
         if {[property $store show_verification_codes]} {dict set fields debug_code [totp_code $store $secret]}
     }
-    if {$view eq "two-factor" && $row ne {} && [dict get $row kind] eq "two-factor" && [property $store show_verification_codes]} {
+    if {$view eq "two-factor" && $row ne {} && [dict get $row kind] eq "two-factor" && [challenge_allowed $config $row] && [property $store show_verification_codes]} {
         set pending [user_by_id $store [dict get $row uid]]
         if {$pending ne {} && [dict get $pending mfa_secret] ne {}} {
             dict set fields debug_code [totp_code $store [unseal $store [dict get $pending mfa_secret] [list mfa [dict get $pending id]]]]
@@ -150,7 +150,24 @@ proc ::ttrek::web::user::render {config view token {extra {}} {requestContext {}
     dict set context signed_in [list BOOL [expr {$user ne {}}]]
     dict set context permissions [list L [lmap grant $grants {list S $grant}]]
     dict set context admin_view {BOOL 0}
-    dict set context email_login_enabled [list BOOL [dict get $config -config email_login_enabled]]
+    set target [dict getdef $requestContext return_to {}]
+    set intent [dict getdef $requestContext entry_intent [expr {$view eq "register" ? "register" : "login"}]]
+    dict set context email_entry_url [list S [flow_url [dict get $config -prefix] $intent email-login $target]]
+    foreach entry {login register} {
+        set url [dict get $config -prefix]/$entry[return_query $target]
+        if {[dict get $config -default-flow] ne "password-login"} {
+            set url [flow_url [dict get $config -prefix] $entry password-login $target]
+        }
+        dict set context password_${entry}_url [list S $url]
+    }
+    dict set context password_entry_url [dict get $context password_${intent}_url]
+    set reloadUrl [dict get $config -prefix]/$view[return_query $target]
+    if {$view in {login register} && [dict get $config -default-flow] ne "password-login"} {
+        set reloadUrl [flow_url [dict get $config -prefix] $view password-login $target]
+    }
+    dict set context reload_url [list S $reloadUrl]
+    dict set context proof_return_query [list S [return_query [dict get $config -prefix]/$view]]
+    dict set context multiple_flows [list BOOL [expr {[llength [dict get $config -flows]] > 1}]]
     set context [::ttrek::web::core::layout_fields $context [dict getdef $config -layout-context {}]]
 
     set context [::ttrek::web::core::page_layout $context $requestContext]
@@ -174,11 +191,11 @@ proc ::ttrek::web::user::form_error {config view token context fields message st
         if {![dict exists $context return_to] || [dict get $context return_to] eq {}} {
             dict set context return_to [dict get $config -prefix]/[expr {$view eq "account" ? "" : $view}]
         }
-        set view login
+        set view [entry_view login [dict get $config -default-flow]]
     }
     # Expired challenges must restart their flow instead of offering a dead form.
-    if {$view eq "two-factor" && $kind ne "two-factor"} {set view login}
-    if {$view eq "verify" && $kind ni {verify google-verify verify-email}} {set view register}
+    if {$view eq "two-factor" && ($kind ne "two-factor" || ![challenge_allowed $config $row])} {set view [entry_view login [dict get $config -default-flow]]}
+    if {$view eq "verify" && ($kind ni {verify google-verify verify-email} || ![challenge_allowed $config $row])} {set view [entry_view register [dict get $config -default-flow]]}
     if {$view eq "reset" && $kind ne "reset"} {set view forgot}
     if {$view eq "email-login/verify" && $kind ne "email-login"} {set view email-login}
     if {$row eq {}} {
@@ -241,8 +258,28 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
                 [authenticated $store $row] eq {}} {
                 return [sign_in_redirect $config $request]
             }
-            if {$destination ne {} && $view in {login register email-login email-login/verify} && [authenticated $store $row] ne {}} {
+            if {$destination ne {} && $view in {login register email-login/verify} && [authenticated $store $row] ne {}} {
                 return [redirect $destination]
+            }
+            if {$view in {login register}} {
+                dict set context entry_intent $view
+                set choices [query_values $request flow]
+                set flow [dict get $config -default-flow]
+                if {[llength $choices]} {
+                    set flow [lindex $choices 0]
+                    if {[llength $choices] != 1 || ![flow_enabled $config $flow]} {
+                        return [::ttrek::web::core::response 404 [message_copy $context page_not_found] text/plain]
+                    }
+                }
+                set view [entry_view $view $flow]
+                if {$view eq "unavailable"} {return [form_response $config $view {} $context {} 503]}
+            }
+            if {$view eq "verify" && ![flow_enabled $config password-login] &&
+                ([dict getdef $row kind {}] ne "google-verify" || ![flow_enabled $config google])} {
+                return [::ttrek::web::core::response 404 [message_copy $context page_not_found] text/plain]
+            }
+            if {$view eq "two-factor" && [dict getdef $row kind {}] eq "two-factor" && ![challenge_allowed $config $row]} {
+                return [redirect [dict get $config -prefix]/login[return_query $returnTo]]
             }
             if {$row eq {}} {
                 # Avoid unbounded anonymous-session creation from one peer.
@@ -258,7 +295,7 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
         if {$row eq {} || ![dict exists $fields csrf] || ![csrf $config verify $request $context [dict get $fields csrf]]} {fail_message 403 reload_form_csrf}
         set operation [dict get $config -operations $view]
         set current [authenticated $store $row]
-        if {$current ne {} && ![has_password $current] && $view in {change-password close-account two-factor/setup two-factor/disable}} {
+        if {$current ne {} && ![password_usable $config $current] && $view in {change-password close-account two-factor/setup two-factor/disable}} {
             set operation [passwordless_operation $operation $view]
         }
         if {[honeypot_required $store $view]} {
@@ -340,7 +377,9 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
             return [set_cookie $config [redirect [dict get $config -account-home]] $token]
         }
         set extra [dict create message [message_copy $context [dict get $result message]] debug_code [dict get $result debug_code]]
-        return [form_response $config [dict get $result view] $token $context $extra]
+        set next [dict get $result view]
+        if {$next eq "login"} {set next [entry_view login [dict get $config -default-flow]]}
+        return [form_response $config $next $token $context $extra]
     } trap {WEB CORE} {message opts} - trap {WEB USER} {message opts} {
         set status [lindex [dict get $opts -errorcode] 2]
         set needsCaptcha -1

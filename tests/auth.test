@@ -19,14 +19,14 @@ test auth-route-collision {a disabled POST endpoint reserves its path before mou
     set router [::tpathexp::router]
     $router add POST /team/google/start ::existing -strict true
 } -body {
-    set config [dict create -prefix /team -config {} -store {-config {}}]
+    set config [dict create -prefix /team -flows password-login -config {} -store {-config {}}]
     set failed [catch {::ttrek::web::user::mount_configured $router $config} message]
     list $failed $message [dict get [$router match GET /team] statusCode] \
         [dict get [$router match POST /team/google/start] handler]
 } -cleanup {$router destroy} -result {1 {route already mounted: /team/google/start} 404 ::existing}
 
 # Provide the setup test fixture.
-proc ::authtest::setup {{mode LOCAL} {policy {}} {mount {}}} {
+proc ::authtest::setup {{mode LOCAL} {policy {}} {mount {}} {secrets {}}} {
     variable serial
     variable db
     variable store
@@ -48,7 +48,7 @@ proc ::authtest::setup {{mode LOCAL} {policy {}} {mount {}}} {
     set handles [list [::tink::register_keyset [::tink::aead::create_keyset AES256_GCM]] [::tink::register_keyset [::tink::mac::create_keyset HMAC_SHA256]]]
     set store [::ttrek::web::user::create -connection $db -config [dict merge [dict create tenant test-[pid]-[incr serial] aead [lindex $handles 0] mac [lindex $handles 1] email_hash_salt test-email-salt] $policy]]
     set router [::tpathexp::router]
-    set config [::ttrek::web::user::mount $router -store $store -config [dict merge {origin https://community.test email_enabled true email_region us-east-1 email_from accounts@example.test} $mount]]
+    set config [::ttrek::web::user::mount $router -store $store -secret_config $secrets -config [dict merge {origin https://community.test email_enabled true email_region us-east-1 email_from accounts@example.test} $mount]]
     package require pure-tcl-aws-ses
     rename ::aws::ses::create ::authtest::real_ses_create
     proc ::aws::ses::create {options} {return ::authtest::ses}
@@ -82,6 +82,7 @@ proc ::authtest::cleanup {} {
     rename ::aws::ses::create {}
     rename ::authtest::real_ses_create ::aws::ses::create
     $::authtest::router destroy
+    ::ttrek::web::user::release $::authtest::config
     ::tpersist::db_disconnect $::authtest::db
     foreach h $::authtest::handles {::tink::unregister_keyset $h}
 }
@@ -900,7 +901,7 @@ test auth-password-schema-policy {credential schemas allow one character; writes
 } -cleanup {::authtest::cleanup} -result {1 1 1 400 1 400 1 400 1}
 
 # Observe image text only in tests; production exposes no CAPTCHA answer.
-proc ::authtest::captcha_setup {{policy {}}} {
+proc ::authtest::captcha_setup {{policy {}} {mount {}}} {
     package require tcaptcha
     rename ::tcaptcha::image ::tcaptcha::test_real_image
     # Provide the image test fixture.
@@ -908,7 +909,7 @@ proc ::authtest::captcha_setup {{policy {}}} {
         set ::authtest::captcha_answer $text
         test_real_image $text
     }
-    ::authtest::setup LOCAL [dict merge {registration_captcha true login_captcha_after 0 bcrypt_cost 4} $policy]
+    ::authtest::setup LOCAL [dict merge {registration_captcha true login_captcha_after 0 bcrypt_cost 4} $policy] $mount
 }
 # Provide the captcha cleanup test fixture.
 proc ::authtest::captcha_cleanup {} {
@@ -1313,7 +1314,7 @@ test auth-csrf-loopback {Local origin aliases require a matching Host and valid 
 } -cleanup {::authtest::cleanup} -result {1 1 1 1 1 0 0 0 0 0 0 0 0 1}
 
 test honeypot-1 {all protected forms validate both defaults before delivery or registration} -setup {
-    ::authtest::setup LOCAL {registration_honeypot true registration_captcha false login_captcha_after 0} {email_login_enabled true}
+    ::authtest::setup LOCAL {registration_honeypot true registration_captcha false login_captcha_after 0} {enabled_flows password-login,email-login default_flow password-login}
 } -body {
     set checked {}
     foreach view {login register forgot email-login} {

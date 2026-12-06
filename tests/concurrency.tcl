@@ -11,7 +11,7 @@ if {[lindex $argv 0] eq "child"} {
 }
 package require ttrek-web-user
 set ::env(ENV) PROD
-set mountSettings {email_login_enabled true login_after_email_verification true}
+set mountSettings {enabled_flows password-login,email-login default_flow password-login login_after_email_verification true}
 
 # Open an independent worker connection and register its own crypto handles.
 proc race_store {fixture} {

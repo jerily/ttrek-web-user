@@ -1,33 +1,57 @@
+/* Standalone account chrome. Embedded forms inherit the host's type and colors. */
+:where(.account-shell) {
+  margin: 0;
+  background: #f5f8f6;
+  color: #182b25;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+:where(.account-shell main) { padding-inline: clamp(.75rem, 3vw, 2rem); }
+:where(.account-masthead) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1.5rem;
+  padding: .8rem clamp(1rem, 5vw, 4rem);
+  border-bottom: 1px solid #d5dfd9;
+  background: #fff;
+}
+:where(.account-masthead nav) { display: flex; flex-wrap: wrap; gap: 1rem; }
+:where(.account-masthead a) { color: inherit; text-underline-offset: .22em; padding-block: .4rem; }
+:where(.account-masthead > a) { font-weight: 700; text-decoration: none; }
+
 /* Keep page defaults at zero specificity so a host can theme the shared form. */
 :where(.account-panel) {
   --account-surface: #fff;
-  --account-subtle: #f3f4f5;
-  --account-text: #232529;
-  --account-muted: #565b62;
-  --account-border: #848990;
-  --account-accent: #363b42;
+  --account-subtle: #f2f6f4;
+  --account-text: #182b25;
+  --account-muted: #495e55;
+  --account-border: #83988d;
+  --account-accent: #245542;
   --account-on-accent: #fff;
   --account-danger: #962e36;
-  --account-radius: .5rem;
+  --account-radius: .65rem;
 
   box-sizing: border-box;
   display: grid;
   align-content: start;
   gap: 1rem;
   width: 100%;
-  max-width: 32rem;
+  max-width: 31rem;
   min-width: 0;
   margin: clamp(1rem, 4vw, 2.5rem) auto;
   padding: clamp(1rem, 4vw, 2rem);
-  border: 1px solid var(--account-border);
+  border: 1px solid #d5dfd9;
+  box-shadow: 0 .4rem 1.6rem rgb(24 43 37 / 7%);
   border-radius: var(--account-radius);
   background: var(--account-surface);
   color: var(--account-text);
+  font-family: inherit;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 :where(.account-panel h1, .account-panel p) { margin: 0; }
-:where(.account-panel h1) { font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; }
+:where(.account-panel h1) { font-size: clamp(1.55rem, 4vw, 2rem); line-height: 1.15; letter-spacing: -.025em; }
 :where(.account-panel a) { color: var(--account-accent); text-underline-offset: .18em; }
 :where(.account-panel form, .account-panel .account-signin-options, .account-panel .captcha) {
   display: grid;
@@ -71,6 +95,7 @@
   margin: 0;
   accent-color: var(--account-accent);
 }
+:where(.account-proof-options) { display: grid; gap: .75rem; justify-items: start; }
 :where(.account-panel .account-remember-hint) { padding-inline-start: 1.625rem; }
 
 :where(.account-panel .account-button) {
@@ -96,6 +121,11 @@
   color: var(--account-text);
   border-color: var(--account-border);
 }
+:where(.account-panel .account-signin-options .account-button, .account-panel .account-button[type="submit"]) {
+  width: 100%;
+}
+:where(.account-panel .account-signin-options .account-button:hover) { background: var(--account-subtle); }
+:where(.account-panel .account-flow-help) { color: var(--account-muted); }
 :where(.account-panel .account-danger) { color: var(--account-danger); }
 :where(.account-panel .account-button-danger) { background: var(--account-danger); color: #fff; }
 :where(.account-panel .account-button:hover:not(:disabled)) { text-decoration: underline; }

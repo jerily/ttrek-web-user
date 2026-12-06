@@ -1,4 +1,4 @@
-package require ttrek-web-user::config 2.2
+package require ttrek-web-user::config 2.3
 namespace eval ::ttrek::web::user {}
 
 proc ::ttrek::web::user::safe_interp_accounts {prefix context operation args} {
@@ -39,8 +39,8 @@ proc ::ttrek::web::user::safe_interp_accounts {prefix context operation args} {
     if {[::ttrek::web::user::safe_return_to $returnTo] eq {}} {return -code error -errorcode {TTREK DATA 422} "Expected a local return path."}
     set url {}
     set available [{*}$enabled]
-    if {$available} {set url "$prefix/login[::ttrek::web::user::return_query $returnTo]"}
+    if {$available} {set url [::ttrek::web::user::flow_url $prefix login google $returnTo]}
     return [dict create enabled $available login_url $url]
 }
 
-package provide ttrek-web-user::handler 1.2
+package provide ttrek-web-user::handler 1.3

@@ -1,8 +1,7 @@
 # Sharing widgets between packages
 
 The account package exports four widgets in its installed `app.json` for pages
-using `ttrek-web-widgets`. Select `user/auth_buttons` for side-by-side **Sign Up** and
-**Log in** links that switch to a **Log out** button for signed-in members. Select `user/account_actions` for the signed-in
+using `ttrek-web-widgets`. Use `user/auth_buttons` for **Log in**. A password-first mount also offers **Sign Up**. Signed-in members see **Log out**. Select `user/account_actions` for the signed-in
 member's account links and sign-out form. Select `user/profile_card` with a
 required `user_id` to display the member's public name and handle. Both use the
 account mount's tenant, prefix, and template overrides.
@@ -18,7 +17,7 @@ The registered profile uses `profile-card.html.jinja`. A page can include
 
 ## Account menu
 
-Place `user/menu` in a header for guests and signed-in members. Guests get sign-in and registration links that return to the current page. Members get an initials badge, the configured account home and a session-bound sign-out form. The disclosure works with a keyboard, pointer or touch.
+Place `user/menu` in a header for guests and signed-in members. Guests get a sign-in link that returns to the current page. The menu adds registration when the initial method uses separate forms. Members get an initials badge, the configured account home and a session-bound sign-out form. The disclosure works with a keyboard, pointer or touch.
 
 ```tcl
 set plan [widget collect {user/menu {identity first_name} account}]

@@ -11,7 +11,7 @@ test email-signup-queue {new-account requests queue their code before waking the
     $::authtest::router destroy
     set ::authtest::router [::tpathexp::router]
     set ::authtest::config [::ttrek::web::user::mount $::authtest::router -store $::authtest::store -config {
-        origin https://community.test email_enabled true email_login_enabled true
+        origin https://community.test email_enabled true enabled_flows password-login,email-login default_flow password-login
         email_from sender@example.com email_region us-east-1 email_queue_enabled true
         email_queue_url https://sqs.us-east-1.amazonaws.com/123456789012/user-emails
         email_queue_callback ::signupqueue::queued

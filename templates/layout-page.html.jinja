@@ -1,4 +1,9 @@
 {% include "widgets.jinja" %}<!doctype html>
 <html lang="{{ locale }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }} · {{ brand }}</title></head>
-<body><header><a href="/">{{ brand }}</a> <nav><a href="{{ prefix }}/login">{{ widget("user_account:sign_in") }}</a> <a href="{{ prefix }}/register">{{ widget("user_account:register") }}</a> <a href="{{ account_home }}">{{ widget("user_account:account") }}</a></nav></header><main>{% block body %}{% endblock %}</main><footer>{% include "i18n-edit.jinja" %}</footer>
+<body class="account-shell"><header class="account-masthead"><a href="/">{{ brand }}</a>
+<nav aria-label="{{ widget("user_account:account") }}">
+{% if signed_in %}<a href="{{ account_home }}">{{ widget("user_account:account") }}</a>{% else %}
+<a href="{{ prefix }}/login">{{ widget("user_account:sign_in") }}</a>
+{% if separate_registration %}<a href="{{ prefix }}/register">{{ widget("user_account:register") }}</a>{% endif %}
+{% endif %}</nav></header><main>{% block body %}{% endblock %}</main><footer>{% include "i18n-edit.jinja" %}</footer>
 </body></html>

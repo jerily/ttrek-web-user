@@ -7,7 +7,9 @@
     <button class="account-auth-logout" type="submit">{{ widget("user_account:log_out") }}</button>
   </form>
   {% else %}
+  {% if separate_registration %}
   <a class="account-auth-signup" href="{{ prefix }}/register{{ return_query }}">{{ widget("user_account:sign_up") }}</a>
+  {% endif %}
   <a class="account-auth-login" href="{{ prefix }}/login{{ return_query }}">{{ widget("user_account:log_in") }}</a>
   {% endif %}
 </div>

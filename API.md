@@ -10,7 +10,7 @@ The account mount reads it through `ttrek-web-core` at runtime.
 inputs declared in the manifest. For example, `/profile` is registered if
 any of `policy.collect_names`, `policy.collect_display_name`, or
 `policy.collect_username` is true. Missing inputs use their declared defaults.
-Every visitor to that mount sees the same route table.
+For flow-specific routes, `when.contains` names the `settings.enabled_flows` input and one exact comma-separated member. See [sign-in methods](MOUNTING.md#sign-in-methods) for entry URLs, methods, and configuration validation.
 
 `access` describes the check a package handler enforces on each request.
 `signedIn` requires a signed-in account, and `permission` names a required

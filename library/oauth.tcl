@@ -32,11 +32,16 @@ proc ::ttrek::web::user::mount_store {config} {
 proc ::ttrek::web::user::google_configure {config} {
     set settings [dict get $config -config]
     set secret [dict get $config -secret_config]
-    set enabled [dict get $settings google_enabled]
-    if {$enabled eq {}} {set enabled false}
-    if {![string is boolean -strict $enabled]} {error "google_enabled must be boolean"}
-    dict set config -config google_enabled $enabled
-    if {!$enabled} {return $config}
+    if {![flow_enabled $config google]} {return $config}
+    if {[dict get $settings google_client_id] eq {} && [dict get $settings google_redirect_uri] eq {} &&
+        [dict get $secret google_client_secret] eq {}} {
+        # Hosted projects can select Google before connecting a client in Preview Settings.
+        dict set config -flows [lsearch -all -inline -not -exact [dict get $config -flows] google]
+        return $config
+    }
+    if {[db_dialect [dict get $config -store -connection]] eq "mysql"} {
+        error "Google login requires a SQLite or PostgreSQL OAuth store."
+    }
     foreach name {google_client_id google_redirect_uri} {
         if {[dict get $settings $name] eq {}} {error "$name is required when Google Login is enabled"}
     }
@@ -72,6 +77,16 @@ proc ::ttrek::web::user::google_linked {store uid} {
     expr {[one $store web_user_identities [dict create uid $uid provider google]] ne {}}
 }
 proc ::ttrek::web::user::has_password {user} {expr {[dict get $user password] ne {}}}
+proc ::ttrek::web::user::password_usable {config user} {
+    expr {[flow_enabled $config password-login] && [has_password $user]}
+}
+proc ::ttrek::web::user::setup_proof_allowed {config row user} {
+    if {[dict exists $row pending_secret_flow]} {return [flow_enabled $config [dict get $row pending_secret_flow]]}
+    # Legacy enrollment prompted for a password whenever one existed.
+    if {[has_password $user]} {return [flow_enabled $config password-login]}
+    if {[dict exists $row google_verified_at]} {return [flow_enabled $config google]}
+    return [flow_enabled $config email-login]
+}
 proc ::ttrek::web::user::field_or_empty {fields name} {expr {[dict exists $fields $name] ? [dict get $fields $name] : {}}}
 # Relax only the password field for a known passwordless authenticated account.
 # The service still requires its recent provider proof (and OTP where applicable).
@@ -79,10 +94,12 @@ proc ::ttrek::web::user::passwordless_operation {operation view} {
     set document [::tjson::parse $operation]
     try {
         set schema [lindex [::tjson::query $document {$.requestBody.content['application/x-www-form-urlencoded'].schema}] 0]
+        set credential [expr {$view in {change-password close-account} ? "current_password" : "password"}]
+        ::tjson::delete_item_from_object [::tjson::get_object_item $schema properties] $credential
         set required {}
         foreach entry [::tjson::get_child_items [::tjson::get_object_item $schema required]] {
             set name [::tjson::get_valuestring $entry]
-            if {$name ni {password current_password}} {lappend required [list S $name]}
+            if {$name ne $credential} {lappend required [list S $name]}
         }
         ::tjson::replace_item_in_object $schema required [list L $required]
         if {$view eq "two-factor/setup"} {
@@ -94,18 +111,23 @@ proc ::ttrek::web::user::passwordless_operation {operation view} {
 }
 # Passwordless accounts require email or Google proof from the last five minutes.
 # A pending MFA challenge is not an authenticated session and cannot use this proof.
-proc ::ttrek::web::user::confirm_credentials {store row user password} {
-    if {[has_password $user]} {
+proc ::ttrek::web::user::confirm_credentials {config row user password} {
+    set store [dict get $config -store]
+    if {[password_usable $config $user]} {
         if {![password_ok $store $user $password]} {fail_message 401 invalid_current_password}
-        return
+        return password-login
     }
-    if {[dict get $row kind] eq "auth" && [dict get $user verified] &&
-        [dict exists $row email_verified_at] && [dict get $row email_verified_at] >= [clock seconds]-300} {return}
-    if {[dict get $row kind] ne "auth" || ![dict exists $row google_verified_at] ||
+    if {$password ne {} && ![flow_enabled $config password-login]} {fail_message 400 invalid_form}
+    if {[flow_enabled $config email-login] && [dict get $row kind] eq "auth" && [dict get $user verified] &&
+        [dict exists $row email_verified_at] && [dict get $row email_verified_at] >= [clock seconds]-300 &&
+        ([dict getdef $row auth_flow {}] eq "email-login" ||
+         (![dict exists $row auth_flow] && [flow_enabled $config password-login]))} {return email-login}
+    if {![flow_enabled $config google] || [dict get $row kind] ne "auth" || ![dict exists $row google_verified_at] ||
         [dict get $row google_verified_at] < [clock seconds]-300 ||
         ![google_linked $store [dict get $user id]]} {
         fail_message 401 recent_identity_required
     }
+    return google
 }
 proc ::ttrek::web::user::google_mark_session {store token when} {
     request_mutating
@@ -117,7 +139,7 @@ proc ::ttrek::web::user::google_mark_session {store token when} {
 # Keep just the signed claims needed to finish login in this browser's expiring challenge.
 proc ::ttrek::web::user::google_email_challenge {config row identity} {
     set store [dict get $config -store]
-    if {![dict get $config -config google_enabled] || ![property $store verification_emails_enabled]} {
+    if {![flow_enabled $config google] || ![property $store verification_emails_enabled]} {
         fail_message 403 google_email_verification_required
     }
     set address [email [::oauth2::core::claim_string [dict get $identity claims] email]]
@@ -159,7 +181,7 @@ proc ::ttrek::web::user::google_complete {config row identity intent uid {emailC
         set address [email [::oauth2::core::claim_string $claims email]]
         if {$linked eq {} && [user_by_email $store $address] ne {}} {fail_message 409 google_email_in_use}
         if {$emailConfirmed} {
-            if {![dict get $config -config google_enabled] || [dict get $identity linked_uid] ne [dict getdef $linked uid {}]} {
+            if {![flow_enabled $config google] || [dict get $identity linked_uid] ne [dict getdef $linked uid {}]} {
                 fail_message 409 google_sign_in_changed_start_again
             }
         } elseif {[string match {*@gmail.com} $address] || [string trim [::oauth2::core::claim_string $claims hd {}]] ne {}} {
@@ -196,12 +218,18 @@ proc ::ttrek::web::user::google_complete {config row identity intent uid {emailC
     set changes {}
     if {$kind eq "auth"} {set changes [dict create last_login_at [clock seconds] last_seen_at [clock seconds]]}
     save_user $store $user $changes
-    set token [rotate $store $row $kind $uid {} [session_persistent $row]]
+    set token [rotate $store $row $kind $uid {} [session_persistent $row] google]
     google_mark_session $store $token [clock seconds]
     dict create token $token view [expr {$kind eq "auth" ? "account" : "two-factor"}] message {} debug_code {} delivery {}
 }
 # Keep password confirmation on its own authenticated page.
 proc ::ttrek::web::user::google_link {config request context params} {
+    set store [dict get $config -store]
+    set user [authenticated $store [session $store [cookie_token $config $request]]]
+    if {$user ne {} && ![google_linked $store [dict get $user id]] &&
+        ![password_usable $config $user] && ![flow_enabled $config email-login]} {
+        return [::ttrek::web::core::response 403 [message_copy $context recent_identity_required] text/plain]
+    }
     handle $config google/link {} 0 $request $context
 }
 proc ::ttrek::web::user::google_start {config request context params} {
@@ -215,17 +243,18 @@ proc ::ttrek::web::user::google_start {config request context params} {
         set intent [expr {[dict exists $fields intent] ? [dict get $fields intent] : "login"}]
         if {$intent ni {login link reauth}} {fail_message 400 invalid_google_action}
         set uid {}
+        set proof {}
         if {$intent ne "login"} {
             set user [require_user $store $row]; set uid [dict get $user id]
             if {$intent eq "link"} {
-                confirm_credentials $store $row $user [field_or_empty $fields password]
+                set proof [confirm_credentials $config $row $user [field_or_empty $fields password]]
             }
         }
         set target [requested_return_to $request]
         if {$target eq {}} {set target [dict get $config -account-home]}
         set start [[dict get $config -google-client] start -browser_session $token -return_to $target -prompt select_account]
         [dict get $config -google-store] put account_flow [::oauth2::core::digest [dict get $start state]] \
-            [dict create intent $intent uid $uid browser [::oauth2::core::digest $token] revision [expr {$uid eq {} ? -1 : [dict get $user revision]}]] [expr {[clock seconds]+600}]
+            [dict create intent $intent proof $proof uid $uid browser [::oauth2::core::digest $token] revision [expr {$uid eq {} ? -1 : [dict get $user revision]}]] [expr {[clock seconds]+600}]
         return [redirect [dict get $start authorization_url]]
     } trap {WEB CORE} {message opts} - trap {WEB USER} {message opts} {
         return [::ttrek::web::core::response [lindex [dict get $opts -errorcode] 2] [error_copy $context $opts] text/plain]
@@ -252,6 +281,7 @@ proc ::ttrek::web::user::google_callback {config request context params} {
             set intent [dict get $flow data intent]; set uid [dict get $flow data uid]
             if {$intent eq "link"} {
                 set user [require_user $store $row]
+                if {![flow_enabled $config [dict getdef $flow data proof {}]]} {fail_message 409 account_changed_start_linking_again}
                 if {[dict get $user revision] != [dict get $flow data revision]} {fail_message 409 account_changed_start_linking_again}
             }
             set result [google_complete $config $row $identity $intent $uid]
@@ -280,9 +310,9 @@ proc ::ttrek::web::user::google_unlink {config request context params} {
         throttle $store [list google-unlink [peer $context]] [property $store post_limit]
         db_transaction [dict get $store -connection] {
             set user [require_user $store [session $store $token]]
-            if {![has_password $user]} {fail_message 409 cannot_unlink_only_method}
-            if {![dict exists $fields password]} {fail_message 401 confirm_your_password}
-            confirm_credentials $store $row $user [dict get $fields password]
+            if {![password_usable $config $user] && ![flow_enabled $config email-login]} {fail_message 409 cannot_unlink_only_method}
+            set proof [confirm_credentials $config $row $user [field_or_empty $fields password]]
+            if {$proof eq "google"} {fail_message 401 confirm_email_before_unlink}
             save_user $store $user {}
             set uid [dict get $user id]
             remove $store web_user_identities [dict create uid $uid provider google]
