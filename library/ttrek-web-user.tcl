@@ -1,4 +1,4 @@
-package require -exact ttrek-web-user::manifest 2.1.1
+package require -exact ttrek-web-user::manifest 2.1.2
 package require ttrek-web-user::config 2.3
 package require ttrek-web-user::request
 #
@@ -21,4 +21,4 @@ namespace eval ::ttrek::web::user {
     }
     unset name module
 }
-package provide ttrek-web-user 2.1.1
+package provide ttrek-web-user 2.1.2

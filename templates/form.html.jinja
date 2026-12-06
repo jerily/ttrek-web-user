@@ -131,7 +131,7 @@
 {% if verification_emails_enabled %}<form class="account-resend" method="post" action="{{ prefix }}/resend-verification{{ return_query }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="account-button account-button-secondary" type="submit">{{ widget("user_account:send_a_new_code") }}</button></form>{% endif %}
 <p><a href="{{ prefix }}/login{{ return_query }}">{{ widget("user_account:back_to_sign_in") }}</a></p>
 {% endif %}
-{% if view == "login" %}<p><a href="{{ prefix }}/forgot{{ return_query }}">{{ widget("user_account:forgot_password") }}</a> · <a href="{{ password_register_url }}">{{ widget("user_account:create_an_account") }}</a></p>{% endif %}
+{% if view == "login" %}<p class="account-entry-links"><a href="{{ prefix }}/forgot{{ return_query }}">{{ widget("user_account:forgot_password") }}</a> <a href="{{ password_register_url }}">{{ widget("user_account:create_an_account") }}</a></p>{% endif %}
 {% endif %}
 {% if multiple_flows and (view == "login" or view == "register" or view == "email-login" or view == "google") %}
 <div class="account-divider"><span>{{ widget("user_account:or") }}</span></div>
