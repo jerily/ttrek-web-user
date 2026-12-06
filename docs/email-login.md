@@ -32,8 +32,8 @@ Codes are generated with the package's secure random generator and stored only
 as keyed verifiers in expiring, browser-bound SQL sessions. Successful use
 atomically consumes the challenge and rotates the session. Wrong attempts
 remain counted after transaction rollback and across rate-limit windows.
-`challenge_limit` bounds guesses, `code_ttl` controls expiry, `resend_cooldown`
-limits mail requests, and the existing account/IP limits, registration honeypot and registration CAPTCHA policies apply. A code from password recovery cannot sign a user in.
+`challenge_limit` bounds guesses, `code_ttl` controls expiry, `email_login_send_limit`
+bounds requests per address in each fixed `resend_cooldown` window, and the existing account/IP limits, registration honeypot and registration CAPTCHA policies apply. A code from password recovery cannot sign a user in.
 
 MFA enrollment requires verified email. Users who enabled MFA must complete it
 before they are authenticated. Only a completed sign-in updates

@@ -175,6 +175,7 @@ All policy values are validated and captured in the store:
 | `collect_display_name` | false | Show an optional, editable public name. Blank names remain SQL NULL and fall back to first name, then Member. |
 | `collect_username` | false | Require a public handle at registration/profile editing; 3–32 ASCII letters, digits, underscores, starting with a letter. Stored lowercase and unique per tenant for permanent accounts. Email remains the login identifier. |
 | `verification_emails_enabled` | true | Allow verification messages independently of recovery and security notifications; the mount's email_enabled switch also applies. |
+| `email_login_send_limit` | 1 | Sign-in code requests allowed per email address in each fixed `resend_cooldown` window. |
 | `resend_cooldown` | 60 | Fixed per-email resend window in seconds (1–3600), in addition to shared verification attempt limits. |
 | `secure_cookies` | true | Set Secure and use a `__Host-` cookie name. |
 | `require_https_origin` | true | Require HTTPS for the configured origin. |

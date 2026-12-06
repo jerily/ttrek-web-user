@@ -132,6 +132,27 @@ test email-login-6 {request cooldown applies to known and unknown accounts} -set
     set result
 } -cleanup ::authtest::cleanup -result {200 429 200 429}
 
+test email-login-send-limit {five code requests per address, resetting at the next window} -setup {
+    ::emaillogintest::setup {email_login_send_limit 5 resend_cooldown 60}
+    set ::emaillogintest::now [clock seconds]
+    proc ::ttrek::web::user::clock {operation args} {
+        if {$operation eq "seconds"} {return $::emaillogintest::now}
+        tailcall ::clock $operation {*}$args
+    }
+} -body {
+    set statuses {}
+    for {set i 0} {$i < 6} {incr i} {
+        lappend statuses [::emaillogintest::start person@example.com]
+    }
+    lappend statuses [::emaillogintest::start second@example.com]
+    incr ::emaillogintest::now 60
+    lappend statuses [::emaillogintest::start person@example.com]
+} -cleanup {
+    rename ::ttrek::web::user::clock {}
+    unset ::emaillogintest::now
+    ::authtest::cleanup
+} -result {200 200 200 200 200 429 200 200}
+
 test email-login-7 {disabled mounts expose neither option nor routes} -setup {::authtest::setup LOCAL {bcrypt_cost 4}} -body {
     ::authtest::call GET /user/login
     list [string match {*Email me a one-time code*} [dict get $::authtest::last body]] \

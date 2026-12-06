@@ -11,7 +11,7 @@ proc ::ttrek::web::user::settings {config} {
         secure_cookies true require_https_origin true allow_oauth_http false allow_loopback_origin false
         show_verification_codes false require_email_delivery true aws_email_enabled true
         bcrypt_cost 12 password_min_length 15 collect_names false collect_display_name false collect_username false
-        verification_emails_enabled true resend_cooldown 60
+        verification_emails_enabled true resend_cooldown 60 email_login_send_limit 1
         registration_captcha false registration_honeypot false captcha_ttl 300 captcha_length 6 captcha_letters true
         login_captcha_after 3 login_captcha_window 900
         totp_digits 6 totp_period 30 totp_algorithm SHA1 totp_window 1
@@ -33,7 +33,7 @@ proc ::ttrek::web::user::settings {config} {
     foreach {key minimum maximum} {
         bcrypt_cost 4 16 password_min_length 6 72 captcha_ttl 1 3600 captcha_length 4 12
         login_captcha_after 0 100000 login_captcha_window 1 86400
-        totp_period 1 120 totp_window 0 2 resend_cooldown 1 3600
+        totp_period 1 120 totp_window 0 2 resend_cooldown 1 3600 email_login_send_limit 1 100000
         session_ttl 1 2592000 persistent_session_ttl 1 2592000 code_ttl 1 86400 challenge_ttl 1 86400
         cleanup_grace_period 0 2592000
         throttle_window 1 86400 browse_limit 1 100000 post_limit 1 100000

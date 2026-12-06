@@ -347,7 +347,7 @@ proc ::ttrek::web::user::handle {config view handler challenge request context} 
         if {$view eq "email-login"} {
             set cooldown $store
             dict set cooldown -config throttle_window [property $store resend_cooldown]
-            throttle $cooldown [list email-login-send [email_key $store [email [dict get $fields email]]]] 1
+            throttle $cooldown [list email-login-send [email_key $store [email [dict get $fields email]]]] [property $store email_login_send_limit]
         }
         db_transaction [dict get $store -connection] {
             set fresh [session $store $token]
