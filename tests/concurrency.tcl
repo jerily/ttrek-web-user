@@ -12,6 +12,7 @@ if {[lindex $argv 0] eq "child"} {
 package require ttrek-web-user
 set ::env(ENV) PROD
 set mountSettings {enabled_flows password-login,email-login default_flow password-login login_after_email_verification true}
+set mount [dict create -config $mountSettings -flows [split [dict get $mountSettings enabled_flows] ,]]
 
 # Open an independent worker connection and register its own crypto handles.
 proc race_store {fixture} {
@@ -45,7 +46,7 @@ if {[lindex $argv 0] eq "child"} {
     set status 200
     if {[catch {
         ::tpersist::db_transaction [dict get $store -connection] {
-            ::ttrek::web::user::action_verify [dict create -store $store -config $mountSettings] $row {code 000123}
+            ::ttrek::web::user::action_verify [dict replace $mount -store $store] $row {code 000123}
         }
     } message options]} {
         if {[lrange [dict get $options -errorcode] 0 1] ne {WEB USER}} {return -options $options $message}
@@ -100,7 +101,7 @@ foreach scenario {email username} {
             set number [expr {[lindex $statuses 0] == 409 ? 1 : 2}]
             set row [::ttrek::web::user::session $store [dict get $fixture token$number]]
             ::tpersist::db_transaction [dict get $store -connection] {
-                ::ttrek::web::user::action_verify [dict create -store $store -config $mountSettings] $row {code 000123 username replacement}
+                ::ttrek::web::user::action_verify [dict replace $mount -store $store] $row {code 000123 username replacement}
             }
             if {[llength [::ttrek::web::user::rows $store web_user_users]] != 2} {error "username correction did not activate the remaining registration"}
         }
