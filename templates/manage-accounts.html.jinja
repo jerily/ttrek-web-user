@@ -1,17 +1,14 @@
-{% extends "layout-page.html.jinja" %}
-{% block body %}
 {% include "icons.jinja" %}{% include "widgets.jinja" %}
 <link rel="stylesheet" href="{{ assets }}/admin.css">
 <section class="user-admin" aria-labelledby="user-admin-title">
-  <a class="user-admin-back" href="{{ account_home }}"><img src="{{ icon_url('lucide/arrow-left') }}" width="16" height="16" alt=""> {{ widget("user_account:account") }}</a>
   <header class="user-admin-heading">
-    <div><p class="user-admin-eyebrow">{{ widget("user_account:administration") }}</p><h1 id="user-admin-title">{{ widget("user_account:manage_users") }}</h1>{{ widget("user_account:prose:admin_overview") }}</div>
+    <div><p class="user-admin-eyebrow">{{ widget("user_account:administration") }}</p><h2 id="user-admin-title">{{ widget("user_account:manage_users") }}</h2>{{ widget("user_account:prose:admin_overview") }}</div>
     <p class="user-admin-total">{{ widget("user_account:registered_total") | replace("%count%", total | e) }}</p>
   </header>
   <nav class="user-admin-sort" aria-label="{{ widget("user_account:sort_users") }}">
-    <a href="{{ prefix }}/admin/users?sort=last_login"{% if sort == "last_login" %} aria-current="page"{% endif %}>{{ widget("user_account:recently_signed_in") }}</a>
-    <a href="{{ prefix }}/admin/users?sort=last_visit"{% if sort == "last_visit" %} aria-current="page"{% endif %}>{{ widget("user_account:recently_active") }}</a>
-    <a href="{{ prefix }}/admin/users?sort=registered"{% if sort == "registered" %} aria-current="page"{% endif %}>{{ widget("user_account:newest_registrations") }}</a>
+    <a href="{{ directory_url }}?sort=last_login"{% if sort == "last_login" %} aria-current="page"{% endif %}>{{ widget("user_account:recently_signed_in") }}</a>
+    <a href="{{ directory_url }}?sort=last_visit"{% if sort == "last_visit" %} aria-current="page"{% endif %}>{{ widget("user_account:recently_active") }}</a>
+    <a href="{{ directory_url }}?sort=registered"{% if sort == "registered" %} aria-current="page"{% endif %}>{{ widget("user_account:newest_registrations") }}</a>
   </nav>
   <div class="user-admin-table" role="region" aria-label="{{ widget("user_account:registered_users") }}" tabindex="0">
     <table>
@@ -48,4 +45,3 @@
     {% if next_url %}<a href="{{ next_url }}">{{ widget("user_account:next") }}</a>{% endif %}
   </nav>
 </section>
-{% endblock %}

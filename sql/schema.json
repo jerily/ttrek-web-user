@@ -414,6 +414,72 @@
           "provider"
         ]
       ]
+    },
+    {
+      "name": "web_user_access_revisions",
+      "columns": {
+        "tenant": {
+          "type": "varchar",
+          "length": 255,
+          "not_null": true
+        },
+        "revision": {
+          "type": "bigint",
+          "not_null": true
+        }
+      },
+      "primary_key": [
+        "tenant"
+      ]
+    },
+    {
+      "name": "web_user_ui_groups",
+      "columns": {
+        "tenant": {
+          "type": "varchar",
+          "length": 255,
+          "not_null": true
+        },
+        "group_name": {
+          "type": "varchar",
+          "length": 255,
+          "not_null": true
+        }
+      },
+      "primary_key": [
+        "tenant",
+        "group_name"
+      ]
+    },
+    {
+      "name": "web_user_grant_overrides",
+      "columns": {
+        "tenant": {
+          "type": "varchar",
+          "length": 255,
+          "not_null": true
+        },
+        "group_name": {
+          "type": "varchar",
+          "length": 255,
+          "not_null": true
+        },
+        "permission": {
+          "type": "varchar",
+          "length": 255,
+          "not_null": true
+        },
+        "decision": {
+          "type": "varchar",
+          "length": 255,
+          "not_null": true
+        }
+      },
+      "primary_key": [
+        "tenant",
+        "group_name",
+        "permission"
+      ]
     }
   ]
 }

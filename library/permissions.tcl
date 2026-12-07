@@ -17,10 +17,25 @@ proc ::ttrek::web::user::sync_access {store groups permissions} {
         foreach name $names {lappend grants [dict create group_name $group permission $name]}
     }
     db_transaction [dict get $store -connection] {
-        foreach table {web_user_member_assignments web_user_group_permissions web_user_group_members web_user_groups} {remove $store $table {}}
+        lock_access $store
+        set owned [lmap row [rows $store web_user_ui_groups] {dict get $row group_name}]
+        foreach group [dict keys [dict get $config groups]] {
+            if {$group in $owned} {error "Group '$group' already exists as a UI-managed group"}
+        }
+        foreach row [rows $store web_user_groups] {
+            set group [dict get $row group_name]
+            if {$group in $owned} continue
+            set key [dict create group_name $group]
+            foreach table {web_user_group_permissions web_user_group_members web_user_groups} {remove $store $table $key}
+            if {![dict exists $config groups $group]} {
+                remove $store web_user_grant_overrides $key
+                remove $store web_user_member_assignments $key
+            }
+        }
         foreach group [dict keys [dict get $config groups]] {insert $store web_user_groups [dict create group_name $group]}
         foreach membership $memberships {insert $store web_user_group_members $membership}
         foreach grant $grants {insert $store web_user_group_permissions $grant}
+        foreach group [dict keys [dict get $config groups]] {apply_grant_overrides $store $group}
     }
     dict create groups [dict size [dict get $config groups]] memberships [llength $memberships] permissions [llength $grants]
 }
@@ -63,23 +78,32 @@ proc ::ttrek::web::user::has_permission {store uid permission} {
 }
 
 # Write an account assignment after the host has authorized the actor and the groups.
-proc ::ttrek::web::user::assign_group {store allowed operation group uid} {
-    if {$group ni $allowed || $group eq "admin" || [user_by_id $store $uid] eq {}} {
-        throw {TTREK DATA 404} "Unknown group or account."
-    }
-    set key [dict create group_name $group uid $uid]
-    switch -- $operation {
-        add_group_member {
-            if {[one $store web_user_member_assignments $key] eq {}} {
-                try {
-                    db_transaction [dict get $store -connection] {insert $store web_user_member_assignments $key}
-                } on error {message options} {
-                    if {[one $store web_user_member_assignments $key] eq {}} {return -options $options $message}
+proc ::ttrek::web::user::assign_group {store allowed operation group uid {actor {}}} {
+    db_transaction [dict get $store -connection] {
+        lock_access $store
+        if {$group ni $allowed || $group eq "admin" || [user_by_id $store $uid] eq {}} {
+            throw {TTREK DATA 404} "Unknown group or account."
+        }
+        # A configured roster editor may delegate the configured role. The console
+        # can enlarge it later, so also check the actor against every added grant.
+        set key [dict create group_name $group]
+        set extra [rows $store web_user_grant_overrides [dict merge $key {decision grant}]]
+        if {[llength $extra]} {
+            set grants [permissions $store $actor]
+            foreach row $extra {
+                if {![may_delegate $grants [dict get $row permission]]} {
+                    throw {TTREK DATA 403} "This group has grants outside your delegated permissions."
                 }
             }
         }
-        remove_group_member {remove $store web_user_member_assignments $key}
-        default {throw {TTREK DATA 422} "Unknown group operation."}
+        dict set key uid $uid
+        switch -- $operation {
+            add_group_member {
+                if {[one $store web_user_member_assignments $key] eq {}} {insert $store web_user_member_assignments $key}
+            }
+            remove_group_member {remove $store web_user_member_assignments $key}
+            default {throw {TTREK DATA 422} "Unknown group operation."}
+        }
     }
     return {}
 }

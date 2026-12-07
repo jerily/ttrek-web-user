@@ -1,5 +1,17 @@
 {
   "entries": [
+    {"key": "manage_groups", "translations": {"en": "Manage groups"}},
+    {"key": "group_name", "translations": {"en": "Group name"}},
+    {"key": "create_group", "translations": {"en": "Create group"}},
+    {"key": "reserved_group", "translations": {"en": "The host manages this administrator group."}},
+    {"key": "permission_name", "translations": {"en": "Permission"}},
+    {"key": "grant_permission", "translations": {"en": "Grant permission"}},
+    {"key": "revoke_grant", "translations": {"en": "Revoke permission"}},
+    {"key": "member_email", "translations": {"en": "Account email"}},
+    {"key": "add_member", "translations": {"en": "Assign member"}},
+    {"key": "remove_member", "translations": {"en": "Remove assignment"}},
+    {"key": "delete_group", "translations": {"en": "Delete group"}},
+    {"key": "confirm_delete_group", "translations": {"en": "Delete this group and its assignments"}},
     {"key": "account", "translations": {"en": "Account"}},
     {"key": "admin_overview", "translations": {"en": "Sign-in methods, linked identities, account security, and group membership."}},
     {"key": "administration", "translations": {"en": "Administration"}},

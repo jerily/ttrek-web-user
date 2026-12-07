@@ -15,6 +15,14 @@
   "widgets": {
     "namespace": "user",
     "elements": {
+      "manage_accounts": {
+        "template": "manage-accounts.html.jinja", "access": {"permission": "users.manage"},
+        "prepare": ["::ttrek::web::user::manage_accounts", {"bind": "config"}]
+      },
+      "manage_groups": {
+        "template": "manage-groups.html.jinja", "access": {"permission": "groups.permissions.manage"},
+        "prepare": ["::ttrek::web::user::manage_groups", {"bind": "config"}]
+      },
       "auth_buttons": {
         "template": "auth-buttons.html.jinja",
         "prepare": ["::ttrek::web::user::menu_fields", {"bind": "config"}]
@@ -36,6 +44,11 @@
       }
     }
   },
+  "extensionPoints": {"user/menu.links": "links", "user/account_actions.links": "links"},
+  "placements": [
+    {"widget":"user/manage_accounts","into":["console/admin"],"display":"detail","labelKey":"user_account:manage_users","order":10},
+    {"widget":"user/manage_groups","into":["console/admin"],"display":"detail","labelKey":"user_account:manage_groups","order":20}
+  ],
   "callbacks": {
     "settings.template_renderer": {
       "arguments": ["name", "json"], "returns": "Rendered HTML",
@@ -115,10 +128,10 @@
       "handler": ["::ttrek::web::user::account", {"bind": "config"}]
     },
     {
-      "id": "admin.users", "summary": "List the tenant's registered accounts.",
-      "methods": ["GET"], "path": "/admin/users",
-      "access": {"permission": "users.manage"},
-      "handler": ["::ttrek::web::user::admin_users", {"bind": "config"}]
+      "id": "groups.update", "summary": "Change a group, membership or permission grant.",
+      "methods": ["POST"], "path": "/groups/update",
+      "access": {"permission": "groups.permissions.manage"},
+      "handler": ["::ttrek::web::user::update_groups", {"bind": "config"}]
     },
     {
       "id": "menu", "summary": "Render the current visitor's account menu.",

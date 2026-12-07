@@ -1,4 +1,4 @@
-package require -exact ttrek-web-user::manifest 2.1.2
+package require -exact ttrek-web-user::manifest 2.2.0
 package require ttrek-web-user::config 2.3
 package require ttrek-web-user::request
 #
@@ -16,9 +16,9 @@ namespace eval ::ttrek::web::user {
         package require $name
     }
     namespace import ::tpersist::db_*
-    foreach module {storage settings permissions validation crypto profiles sessions captcha email registrations maintenance migrate-user-ids service email-login http admin widgets oauth mount} {
+    foreach module {storage settings permissions validation crypto profiles sessions captcha email registrations maintenance migrate-user-ids service email-login http admin groups widgets oauth mount} {
         source [file join $root library $module.tcl]
     }
     unset name module
 }
-package provide ttrek-web-user 2.1.2
+package provide ttrek-web-user 2.2.0

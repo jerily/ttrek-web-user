@@ -117,41 +117,20 @@ proc ::ttrek::web::user::admin_user_fields {store items notRecorded} {
     return $result
 }
 
-proc ::ttrek::web::user::admin_users {config request context params} {
-    try {
-        set current [current_user $config $request $context]
-        if {$current eq {}} {return [sign_in_redirect $config $request]}
-        set store [dict get $config -store]
-        set grants [permissions $store [dict get $current id]]
-        if {![permission_granted $grants users.manage]} {fail_message 403 user_management_permission_is_required}
-        set query [admin_query $request]
-        set sort [dict get $query sort]
-        set page [admin_user_rows $store [dict get $query page] $sort]
-        set prefix [dict get $config -prefix]
-        set copy [page_copy $context]
-        set labels [::ttrek::web::i18n::labels ttrek-web-user user_account $context]
-        set title [lindex [dict get $labels manage_users] 1]
-        set fields [text_fields [dict create title $title brand [dict get $config -config title] \
-            prefix $prefix assets [dict get $config -config assets_url] \
-            page [dict get $page page] pages [dict get $page pages] total [dict get $page total] \
-            sort $sort previous_url {} next_url {}]]
-        if {[dict get $page page] > 1} {dict set fields previous_url [list S $prefix/admin/users?sort=$sort&page=[expr {[dict get $page page] - 1}]]}
-        if {[dict get $page page] < [dict get $page pages]} {dict set fields next_url [list S $prefix/admin/users?sort=$sort&page=[expr {[dict get $page page] + 1}]]}
-        set fields [dict merge [dict get $config -config properties] $fields $copy]
-        dict set fields users [list L [admin_user_fields $store [dict get $page items] [lindex [dict get $labels not_recorded] 1]]]
-        dict set fields permissions [list L [lmap grant $grants {list S $grant}]]
-        dict set fields signed_in {BOOL 1}
-        dict set fields editing {BOOL 0}
-        dict set fields can_manage_users {BOOL 1}
-        dict set fields admin_view {BOOL 1}
-        set fields [::ttrek::web::core::layout_fields $fields [dict getdef $config -layout-context {}] $request $context]
-
-        set fields [::ttrek::web::core::page_layout $fields $context]
-        ::ttrek::web::core::response 200 [render_template $config admin-users.html.jinja \
-            [::tjson::typed_to_json [list M $fields]]]
-    } trap {WEB CORE} {message options} - trap {WEB USER} {message options} {
-        ::ttrek::web::core::response [lindex [dict get $options -errorcode] 2] [error_copy $context $options] {text/plain; charset=utf-8}
-    }
+proc ::ttrek::web::user::manage_accounts {config properties request context} {
+    set store [dict get $config -store]
+    set query [admin_query $request]
+    set sort [dict get $query sort]
+    set page [admin_user_rows $store [dict get $query page] $sort]
+    set url [dict getdef $context placement_href [dict get $request path]]
+    set fields [text_fields [dict create assets [dict get $config -config assets_url] directory_url $url \
+        page [dict get $page page] pages [dict get $page pages] total [dict get $page total] \
+        sort $sort previous_url {} next_url {}]]
+    if {[dict get $page page] > 1} {dict set fields previous_url [list S $url?sort=$sort&page=[expr {[dict get $page page] - 1}]]}
+    if {[dict get $page page] < [dict get $page pages]} {dict set fields next_url [list S $url?sort=$sort&page=[expr {[dict get $page page] + 1}]]}
+    set labels [::ttrek::web::i18n::labels ttrek-web-user user_account $context]
+    dict set fields users [list L [admin_user_fields $store [dict get $page items] [lindex [dict get $labels not_recorded] 1]]]
+    return [dict merge $fields [page_copy $context]]
 }
 
 proc ::ttrek::web::user::admin_stylesheet {request context params} {

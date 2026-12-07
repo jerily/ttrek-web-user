@@ -88,7 +88,7 @@ proc ::ttrek::web::user::prepare_templates {{settings {}}} {
     set settings [dict merge {master_template {} templates {} template_renderer {} validate_templates true} $settings]
     if {![string is boolean -strict [dict get $settings validate_templates]]} {error "validate_templates must be a boolean"}
     set templates [::ttrek::web::core::widget_templates]
-    foreach filename {layout-page.html.jinja form.html.jinja profile.html.jinja account-actions.html.jinja profile-card.html.jinja auth-buttons.html.jinja menu.html.jinja admin-users.html.jinja} {dict set templates $filename [::ttrek::web::core::read_text [file join $root templates $filename]]}
+    foreach filename {layout-page.html.jinja form.html.jinja profile.html.jinja account-actions.html.jinja profile-card.html.jinja auth-buttons.html.jinja menu.html.jinja} {dict set templates $filename [::ttrek::web::core::read_text [file join $root templates $filename]]}
     if {[dict get $settings validate_templates]} {
         dict for {name text} $templates {::jinja2::validate $text -templates $templates -path $name}
     }

@@ -1,5 +1,12 @@
 {
   "entries": [
+    {"key": "group_not_editable", "translations": {"en": "You cannot change this group."}},
+    {"key": "group_exists", "translations": {"en": "This group already exists."}},
+    {"key": "group_not_found", "translations": {"en": "Group not found."}},
+    {"key": "invalid_permission", "translations": {"en": "Enter a valid permission."}},
+    {"key": "grant_not_delegable", "translations": {"en": "You cannot delegate this permission."}},
+    {"key": "group_member_not_found", "translations": {"en": "Account not found."}},
+    {"key": "group_changed", "translations": {"en": "Group settings changed. Reload the page and try again."}},
     {"key": "flow_unavailable", "translations": {"en": "This sign-in method is unavailable. Start again with an available method."}},
     {"key": "confirm_account_email", "translations": {"en": "Enter the email address for your current account."}},
     {"key": "confirm_email_before_unlink", "translations": {"en": "Confirm your email with a new sign-in code before unlinking Google."}},

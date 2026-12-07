@@ -22,7 +22,7 @@
 <p><a href="{{ prefix }}/google/link">{{ widget("user_account:link_google_account") }}</a></p>
 {% endif %}
 {% endif %}
-{% if can_manage_users %}<p><a href="{{ prefix }}/admin/users">{{ widget("user_account:manage_users") }}</a></p>{% endif %}
+{% for link in action_links %}<p><a href="{{ link.href }}">{{ link.label }}</a></p>{% endfor %}
 {% if collect_profile %}<p>{% if display_name %}{{ display_name }}{% else %}{{ widget("user_account:member") }}{% endif %}{% if username %} · @{{ username }}{% endif %} · <a href="{{ prefix }}/profile">{{ widget("user_account:edit_profile") }}</a></p>{% endif %}
 {% if mfa_enabled %}<p>{{ widget("user_account:authenticator_enabled") }}</p><a href="{{ prefix }}/two-factor/disable">{{ widget("user_account:disable_authenticator") }}</a>{% elif email_verified %}{{ widget("user_account:prose:authenticator_help") }}<a href="{{ prefix }}/two-factor/setup">{{ widget("user_account:set_up_authenticator") }}</a>{% endif %}
 <form class="account-signout" method="post" action="{{ prefix }}/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="account-button account-button-secondary" type="submit">{{ widget("user_account:sign_out") }}</button></form>

@@ -11,6 +11,7 @@
   <div class="user-menu-panel">
     {% if signed_in %}
     <a href="{{ account_home }}">{{ widget("user_account:account") }}</a>
+    {% for link in menu_links %}<a href="{{ link.href }}">{{ link.label }}</a>{% endfor %}
     <form method="post" action="{{ prefix }}/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">{{ widget("user_account:sign_out") }}</button></form>
     {% else %}
     <a class="user-menu-primary" href="{{ prefix }}/login{{ return_query }}">{{ widget("user_account:sign_in") }}</a>

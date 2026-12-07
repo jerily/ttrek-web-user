@@ -1,5 +1,5 @@
 # Public configuration and navigation helpers, without account services.
-package require ttrek-web-core 0.2.19
+package require ttrek-web-core 0.2.21
 namespace eval ::ttrek::web::user {}
 
 # Normalize the public mount settings before opening providers or registering routes.

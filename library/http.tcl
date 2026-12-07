@@ -128,7 +128,9 @@ proc ::ttrek::web::user::render {config view token {extra {}} {requestContext {}
     dict set fields captcha_length [property $store captcha_length]
     dict set fields totp_digits [property $store totp_digits]
     set grants [permissions $store [dict getdef $user id {}]]
-    set actions [account_action_fields $config $user $public $grants [dict get $fields csrf] [dict get $fields return_query]]
+    set actions [account_action_fields $config $user $public [dict get $fields csrf] [dict get $fields return_query]]
+    dict set actions action_links [::ttrek::web::core::placement_links user/account_actions.links {} $requestContext \
+        [list ::ttrek::web::user::account_link_access [expr {$user ne {}}] $grants]]
     set context [dict merge [dict get $config -config properties] $actions [text_fields $fields] $copy]
     if {[dict get $fields message] ne {}} {
         set html [::ttrek::web::i18n::render_markdown [dict getdef $requestContext i18n_mount {}] [dict get $fields message]]
@@ -149,7 +151,6 @@ proc ::ttrek::web::user::render {config view token {extra {}} {requestContext {}
     dict set context stay_signed_in [list BOOL [expr {[dict exists $extra stay_signed_in] && [dict get $extra stay_signed_in] eq "1"}]]
     dict set context signed_in [list BOOL [expr {$user ne {}}]]
     dict set context permissions [list L [lmap grant $grants {list S $grant}]]
-    dict set context admin_view {BOOL 0}
     set target [dict getdef $requestContext return_to {}]
     set intent [dict getdef $requestContext entry_intent [expr {$view eq "register" ? "register" : "login"}]]
     dict set context email_entry_url [list S [flow_url [dict get $config -prefix] $intent email-login $target]]

@@ -1,10 +1,10 @@
 {
   "name": "ttrek-web-user",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "scripts": {},
   "dependencies": {
     "ttrek-web-i18n": "^0.1.10",
-    "ttrek-web-core": "^0.2.19",
+    "ttrek-web-core": "^0.2.21",
     "tcl": ">=9.1.0,<10.0.0",
     "tpersist": "^0.1.14",
     "tpathexp": "^1.2.0",

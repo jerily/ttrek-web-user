@@ -26,7 +26,7 @@ Call `accounts has_permission forum.moderate` in a handler to decide whether to 
 
 ## Content editing
 
-The mounted wiki editor requires `wiki.edit` and the blog editor requires `blog.edit`. Each grant applies to every mount of that package in the project. To allow creation, also enable `wiki_allow_create` or `blog_allow_create` on the corresponding mount. A member with `users.manage` can open **Manage users** from the account page. [User administration](admin.md)
+The mounted wiki editor requires `wiki.edit` and the blog editor requires `blog.edit`. Each grant applies to every mount of that package in the project. To allow creation, also enable `wiki_allow_create` or `blog_allow_create` on the corresponding mount. The admin console displays **Manage users** to a member with console access and `users.manage`. [User administration](admin.md)
 
 ## Change membership
 

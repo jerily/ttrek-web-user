@@ -1,6 +1,6 @@
 # Sharing widgets between packages
 
-The account package exports four widgets in its installed `app.json` for pages
+The account package exports six widgets in its installed `app.json` for pages
 using `ttrek-web-widgets`. Use `user/auth_buttons` for **Log in**. A password-first mount also offers **Sign Up**. Signed-in members see **Log out**. Select `user/account_actions` for the signed-in
 member's account links and sign-out form. Select `user/profile_card` with a
 required `user_id` to display the member's public name and handle. Both use the
@@ -25,6 +25,16 @@ return [render home.jinja {} -widgets $plan]
 ```
 
 Place `{{ widget("account") }}` where the header includes `widgets.jinja`. The `identity` property accepts `auto`, `first_name`, `display_name`, `username` or `email`. Auto checks the enabled name fields in that order, then masks the email local part. A missing or disabled explicit field also falls back to masked email. Native layouts outside the widget registry can use a fallback account link inside `<span data-user-menu-src="/user/menu">`, with the mount's `_assets/account.css` and `_assets/account.js` module.
+
+## Console tools and nested account links
+
+`user/menu` reads `user/menu.links`. The account page and `user/account_actions` read `user/account_actions.links`. Register a GET route in the contributing package or app manifest and give the link a localized label. The mount prefix and live access rule come from the route.
+
+```json
+{"placements":[{"route":"staff","into":["user/menu.links","user/account_actions.links"],"labelKey":"market:staff"}]}
+```
+
+`user/manage_accounts` and `user/manage_groups` contribute detail views to `console/admin`. Place either widget into another console by ID. The directory uses `users.manage` and the group editor uses `groups.permissions.manage`. [Managing accounts and groups](docs/admin.md)
 
 ## Named callback slots
 

@@ -506,13 +506,9 @@ For explicit concurrency validation, set `WEB_USER_TEST_PG` to a disposable
 PostgreSQL connection-options list and run `tclsh9.1 tests/concurrency.tcl`. The
 migration test uses a separate empty database selected by `WEB_USER_MIGRATION_PG`.
 
-## User administration
+## Account and group administration
 
-`GET <prefix>/admin/users` is the user directory, protected by `users.manage`.
-The Account page shows **Manage users** only to authorized accounts. It lists
-registered accounts, registration/sign-in/visit times, MFA state and configured
-groups, with three sort options and 50 users per page. See [user administration](docs/admin.md) for permissions,
-privacy, templates and schema initialization.
+Add an admin console mount to reach the account directory and group editor from account navigation. The directory uses `users.manage` and group policy changes require `groups.permissions.manage`. Run `initdb` before enabling the editor. [Administration](docs/admin.md)
 
 ## Private account configuration
 

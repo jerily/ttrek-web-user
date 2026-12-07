@@ -14,12 +14,7 @@ For flow-specific routes, `when.contains` names the `settings.enabled_flows` inp
 
 `access` describes the check a package handler enforces on each request.
 `signedIn` requires a signed-in account, and `permission` names a required
-group grant. The `/admin/users` route is always registered. Its handler checks
-`users.manage` against the current account's tenant group memberships and grants.
-Removing the grant takes effect on the next request, including for a signed-in
-account. The handler also enforces sign-in, and group grants require an active,
-verified account. Other endpoints may enforce their own session, CSRF, and
-credential checks. See [groups and permissions](docs/access.md).
+group grant. Console widgets declare their own permissions. The group editor's POST rechecks the grant, live session, origin and CSRF token. [Administration](docs/admin.md)
 
 `operations` maps each documented HTTP method to an operation in a local JSON
 file. A filename alone identifies the entire operation. A fragment identifies

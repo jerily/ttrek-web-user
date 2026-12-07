@@ -19,7 +19,7 @@ proc ::ttrek::web::user::profile_card {config properties request context} {
 }
 
 # The account page and embedded controls use the same session, grants and flags.
-proc ::ttrek::web::user::account_action_fields {config user public grants csrf returnQuery} {
+proc ::ttrek::web::user::account_action_fields {config user public csrf returnQuery} {
     set store [dict get $config -store]
     set fields [text_fields [dict create assets [dict get $config -config assets_url] prefix [dict get $config -prefix] csrf $csrf return_query $returnQuery \
         email [dict getdef $public email {}] display_name [dict getdef $public display_name {}] username [dict getdef $public username {}]]]
@@ -31,7 +31,6 @@ proc ::ttrek::web::user::account_action_fields {config user public grants csrf r
     dict set fields mfa_enabled [list BOOL [dict getdef $public mfa_enabled 0]]
     dict set fields collect_profile [list BOOL [expr {[property $store collect_names] || [property $store collect_display_name] || [property $store collect_username]}]]
     dict set fields verification_emails_enabled [list BOOL [property $store verification_emails_enabled]]
-    dict set fields can_manage_users [list BOOL [permission_granted $grants users.manage]]
     dict set fields google_available [list BOOL [flow_enabled $config google]]
     dict set fields email_login_available [list BOOL [flow_enabled $config email-login]]
     dict set fields password_login_available [list BOOL [flow_enabled $config password-login]]
@@ -45,9 +44,18 @@ proc ::ttrek::web::user::account_actions {config properties request context} {
     set store [dict get $config -store]
     set token [cookie_token $config $request]
     set user [require_user $store [session $store $token]]
-    set fields [account_action_fields $config $user [public_user $store $user] [permissions $store [dict get $user id]] \
+    set fields [account_action_fields $config $user [public_user $store $user] \
         [csrf_token $config $token] {}]
+    dict set fields action_links [account_links $config user/account_actions.links $request $context]
     dict merge $fields [page_copy $context]
+}
+
+proc ::ttrek::web::user::account_link_access {signedIn grants rule request context} {
+    expr {$signedIn && (![dict exists $rule permission] || [permission_granted $grants [dict get $rule permission]])}
+}
+
+proc ::ttrek::web::user::account_links {config point request context} {
+    ::ttrek::web::core::placement_links $point $request $context [list ::ttrek::web::user::widget_access $config]
 }
 
 # Access resolver for a widget registry using this account mount.
@@ -85,6 +93,7 @@ proc ::ttrek::web::user::menu_fields {config properties request context} {
     set fields [text_fields [dict create prefix [dict get $config -prefix] assets [dict get $config -config assets_url] \
         account_home [dict get $config -account-home]]]
     dict set fields separate_registration [list BOOL [expr {[dict get $config -default-flow] eq "password-login"}]]
+    dict set fields menu_links [account_links $config user/menu.links $request $context]
     dict set fields signed_in [list BOOL [expr {$user ne {}}]]
     if {$user ne {}} {
         lassign [menu_identity [dict get $config -store] $user [dict getdef $properties identity auto]] label initials
