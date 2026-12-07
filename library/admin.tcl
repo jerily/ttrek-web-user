@@ -126,6 +126,7 @@ proc ::ttrek::web::user::manage_accounts {config properties request context} {
     set fields [text_fields [dict create assets [dict get $config -config assets_url] directory_url $url \
         page [dict get $page page] pages [dict get $page pages] total [dict get $page total] \
         sort $sort previous_url {} next_url {}]]
+    dict set fields console_detail [list BOOL [dict exists $context placement_href]]
     if {[dict get $page page] > 1} {dict set fields previous_url [list S $url?sort=$sort&page=[expr {[dict get $page page] - 1}]]}
     if {[dict get $page page] < [dict get $page pages]} {dict set fields next_url [list S $url?sort=$sort&page=[expr {[dict get $page page] + 1}]]}
     set labels [::ttrek::web::i18n::labels ttrek-web-user user_account $context]

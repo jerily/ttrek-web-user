@@ -1,8 +1,8 @@
 {% include "icons.jinja" %}{% include "widgets.jinja" %}
 <link rel="stylesheet" href="{{ assets }}/admin.css">
-<section class="user-admin" aria-labelledby="user-admin-title">
+<section class="user-admin" aria-label="{{ widget("user_account:manage_users") }}">
   <header class="user-admin-heading">
-    <div><p class="user-admin-eyebrow">{{ widget("user_account:administration") }}</p><h2 id="user-admin-title">{{ widget("user_account:manage_users") }}</h2>{{ widget("user_account:prose:admin_overview") }}</div>
+    <div>{% if not console_detail %}<h2>{{ widget("user_account:manage_users") }}</h2>{% endif %}{{ widget("user_account:prose:admin_overview") }}</div>
     <p class="user-admin-total">{{ widget("user_account:registered_total") | replace("%count%", total | e) }}</p>
   </header>
   <nav class="user-admin-sort" aria-label="{{ widget("user_account:sort_users") }}">

@@ -1,27 +1,27 @@
 {% include "widgets.jinja" %}
 {% macro hidden(name) %}<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ revision }}"><input type="hidden" name="return_to" value="{{ return_to }}"><input type="hidden" name="group" value="{{ name }}">{% endmacro %}
-<form method="post" action="{{ submit }}">
+<form class="console-form" method="post" action="{{ submit }}">
   <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ revision }}"><input type="hidden" name="return_to" value="{{ return_to }}">
   <label>{{ widget("user_account:group_name") }} <input name="group" required maxlength="64" pattern="[a-z][a-z0-9_\-]*"></label>
   <button name="operation" value="create">{{ widget("user_account:create_group") }}</button>
 </form>
 {% for group in groups %}
-<section><h2>{{ group.name }}</h2>
+<section class="console-section"><h2>{{ group.name }}</h2>
 {% if group.reserved %}<p>{{ widget("user_account:reserved_group") }}</p>{% endif %}
-<ul>{% for grant in group.grants %}<li>{{ grant }}
+<ul class="console-grants">{% for grant in group.grants %}<li>{{ grant }}
 {% if not group.reserved %}<form method="post" action="{{ submit }}">{{ hidden(group.name) }}<input type="hidden" name="permission" value="{{ grant }}"><button name="operation" value="revoke">{{ widget("user_account:revoke_grant") }}</button></form>{% endif %}
 </li>{% endfor %}</ul>
 {% if not group.reserved %}
-<form method="post" action="{{ submit }}">{{ hidden(group.name) }}
+<form class="console-form" method="post" action="{{ submit }}">{{ hidden(group.name) }}
   <label>{{ widget("user_account:permission_name") }} <input name="permission" required maxlength="128"></label>
   <button name="operation" value="grant">{{ widget("user_account:grant_permission") }}</button>
 </form>
-<form method="post" action="{{ submit }}">{{ hidden(group.name) }}
+<form class="console-form" method="post" action="{{ submit }}">{{ hidden(group.name) }}
   <label>{{ widget("user_account:member_email") }} <input type="email" name="email" required></label>
   <button name="operation" value="add_group_member">{{ widget("user_account:add_member") }}</button>
-  <button name="operation" value="remove_group_member">{{ widget("user_account:remove_member") }}</button>
+  <button class="console-danger" name="operation" value="remove_group_member">{{ widget("user_account:remove_member") }}</button>
 </form>
 {% if group.owned %}<details><summary>{{ widget("user_account:delete_group") }}</summary>
-<form method="post" action="{{ submit }}">{{ hidden(group.name) }}<button name="operation" value="delete">{{ widget("user_account:confirm_delete_group") }}</button></form></details>{% endif %}
+<form class="console-form" method="post" action="{{ submit }}">{{ hidden(group.name) }}<button class="console-danger" name="operation" value="delete">{{ widget("user_account:confirm_delete_group") }}</button></form></details>{% endif %}
 {% endif %}</section>
 {% endfor %}
