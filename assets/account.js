@@ -30,6 +30,7 @@ for (const input of document.querySelectorAll('.account-panel input[type=passwor
 }
 
 function bindMenu(menu) {
+  if (!menu.matches('details')) return;
   const trigger = menu.querySelector('summary');
   const panel = menu.querySelector('.user-menu-panel');
   function positionPanel() {

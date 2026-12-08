@@ -193,14 +193,16 @@
 }
 .account-password .account-eye:hover { background: var(--account-subtle, #eef0f2); }
 .user-menu { position: relative; display: inline-block; font: inherit; color: inherit; }
-.user-menu summary {
-  display: flex; align-items: center; gap: .5rem; width: fit-content; max-width: 100%;
+.user-menu summary { display: flex; }
+.user-menu summary, a.user-menu {
+  align-items: center; gap: .5rem; width: fit-content; max-width: 100%;
   padding: .28rem .7rem .28rem .35rem; min-height: 2.4rem; box-sizing: border-box;
   border: 1px solid currentColor; border-color: color-mix(in srgb, currentColor 25%, transparent);
   border-radius: 2rem; cursor: pointer; list-style: none; font-weight: 600;
 }
+a.user-menu { display: inline-flex; padding-inline: .75rem; text-decoration: none; }
 .user-menu summary::-webkit-details-marker { display: none; }
-.user-menu summary:is(:hover, :focus-visible), .user-menu[open] summary { text-decoration: underline; text-underline-offset: .2em; }
+.user-menu summary:is(:hover, :focus-visible), a.user-menu:is(:hover, :focus-visible), .user-menu[open] summary { text-decoration: underline; text-underline-offset: .2em; }
 .user-menu summary::after { content: ''; width: .42rem; height: .42rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-.12rem) rotate(45deg); }
 .user-menu[open] summary::after { transform: translateY(.12rem) rotate(225deg); }
 .user-menu-avatar { display: grid; place-items: center; flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: #e7eae8; color: #263b32; font-size: .74rem; letter-spacing: .04em; }

@@ -1,6 +1,12 @@
 {% include "widgets.jinja" %}
 {% include "icons.jinja" %}<link rel="stylesheet" href="{{ assets }}/account.css">
 <script type="module" src="{{ assets }}/account.js"></script>
+{% if not signed_in and not separate_registration %}
+<a class="user-menu" href="{{ prefix }}/login{{ return_query }}">
+  <img src="{{ icon_url('lucide/user-round') }}" width="20" height="20" alt="">
+  {{ widget("user_account:hello_sign_in") }}
+</a>
+{% else %}
 <details class="user-menu">
   <summary>
     {% if signed_in %}<span class="user-menu-avatar" aria-hidden="true">{{ initials }}</span>
@@ -15,9 +21,8 @@
     <form method="post" action="{{ prefix }}/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">{{ widget("user_account:sign_out") }}</button></form>
     {% else %}
     <a class="user-menu-primary" href="{{ prefix }}/login{{ return_query }}">{{ widget("user_account:sign_in") }}</a>
-    {% if separate_registration %}
     <p>{{ widget("user_account:new_user") }} <a href="{{ prefix }}/register{{ return_query }}">{{ widget("user_account:create_account") }}</a></p>
-    {% endif %}
     {% endif %}
   </div>
 </details>
+{% endif %}
