@@ -20,6 +20,10 @@ proc ::app::welcome {request params user} {
 
 Smoke validation exercises the Google option for drafts that enable it. Use `preview_capabilities` for the project's actual connection status.
 
+## accounts public_display_names accountIds
+
+Returns a dictionary of account IDs and their public display names for a list of up to 100 IDs in the current app. The account service uses the first name when the public display name is empty, then the localized “Member” label. Requires a signed-in request.
+
 ## accounts has_permission permission
 
 Pass a concrete permission name. The result is true when the current account has the exact grant, a matching namespace grant such as `tickets.*`, or the global grant `*`. Signed-out users have no grants. For example, use `[accounts has_permission tickets.review]` to decide whether to show a review link. Protect the destination route with `{"access":{"permission":"tickets.review"}}`. The handler sees its permissions as of the start of the request.

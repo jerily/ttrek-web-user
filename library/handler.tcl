@@ -12,6 +12,19 @@ proc ::ttrek::web::user::safe_interp_accounts {prefix context operation args} {
         set writer [dict get $context membership]
     }
     switch -- $operation {
+        public_display_names {
+            if {![dict exists $context public_profile]} {
+                return -code error -errorcode {TTREK DATA 403} "A signed-in public profile lookup is required."
+            }
+            if {[llength $args] != 1 || [llength [lindex $args 0]] > 100} {
+                return -code error -errorcode {TTREK DATA 422} "Expected a list of up to 100 account IDs."
+            }
+            set names {}
+            foreach uid [lsort -unique [lindex $args 0]] {
+                dict set names $uid [dict get [{*}[dict get $context public_profile] $uid] display_name]
+            }
+            return $names
+        }
         has_permission {
             if {[llength $args] != 1} {
                 return -code error -errorcode {TTREK DATA 422} "Expected a permission name."
@@ -43,4 +56,4 @@ proc ::ttrek::web::user::safe_interp_accounts {prefix context operation args} {
     return [dict create enabled $available login_url $url]
 }
 
-package provide ttrek-web-user::handler 1.3
+package provide ttrek-web-user::handler 1.4
