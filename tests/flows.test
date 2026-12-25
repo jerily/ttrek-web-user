@@ -1,0 +1,139 @@
+package require tcltest
+namespace import ::tcltest::test
+if {![llength [info commands ::authtest::setup]]} {source [file join [file dirname [info script]] auth.test]}
+
+test flow-settings {CSV parsing, first-method default and explicit configuration errors} -body {
+    set result [list [::ttrek::web::user::flow_settings {enabled_flows { google , email-login }}]]
+    foreach settings {{enabled_flows {}} {enabled_flows {email-login,}}
+                      {enabled_flows email-login,email-login} {enabled_flows saml}
+                      {enabled_flows email-login default_flow google} {default_flow {}}} {
+        lappend result [catch {::ttrek::web::user::flow_settings $settings}]
+    }
+    set result
+} -result {{enabled_flows google,email-login default_flow google} 1 1 1 1 1 1}
+
+# Exercise the installed router and the HTML that a browser can actually submit.
+foreach flows {{email-login} {google} {password-login} {email-login google}
+               {email-login password-login} {google password-login} {email-login google password-login}} {
+    foreach primary $flows {
+        test flows-[join $flows ,]-$primary {entry pages, widgets, selectors and route methods agree} -setup {
+            set mount [dict create enabled_flows [join $flows ,] default_flow $primary]
+            dict set mount google_client_id fixture
+            dict set mount google_redirect_uri https://community.test/user/google/callback
+            ::authtest::setup LOCAL {bcrypt_cost 4} $mount {google_client_secret fixture}
+        } -body {
+            set config $::authtest::config
+            foreach intent {login register} {
+                if {[::authtest::call GET /user/$intent?return_to=%2Fwork] != 200} {error "failed to open $intent"}
+                set html [dict get $::authtest::last body]
+                set view [expr {$primary eq "password-login" ? $intent : $primary}]
+                if {[string first "data-account-view=\"$view\"" $html] < 0} {error "wrong entry for $intent"}
+                foreach {flow marker} {google /user/google/start email-login /user/email-login password-login /user/forgot} {
+                    if {$flow eq "email-login" && $view ne "email-login"} {
+                        set marker "/user/$intent?return_to=%2Fwork&amp;flow=email-login"
+                    }
+                    if {$flow eq "password-login" && $view ne "login"} {
+                        set marker [expr {$view eq "register" ? {name="password"} : {flow=password-login}}]
+                    }
+                    if {([string first $marker $html] >= 0) != ($flow in $flows)} {error "wrong $flow control in $view"}
+                }
+            }
+            foreach {flow path method} {google google/start POST google google/callback GET google google/link GET google google/unlink POST
+                                        email-login email-login POST email-login email-login/verify POST
+                                        password-login forgot GET password-login reset POST password-login change-password GET} {
+                if {$flow ni $flows && [::authtest::call $method /user/$path] != 404} {error "exposed $method /$path"}
+            }
+            foreach invalid {:default saml {} google&flow=google} {
+                if {[::authtest::call GET /user/login?flow=$invalid] != 404} {error "accepted invalid selector '$invalid'"}
+            }
+            foreach flow {email-login google password-login} {
+                set status [::authtest::call GET /user/login?flow=$flow]
+                if {$status != ($flow in $flows ? 200 : 404)} {error "wrong status for $flow"}
+            }
+            if {"password-login" ni $flows} {
+                foreach intent {login register} {
+                    if {[::authtest::call POST /user/$intent [::authtest::credentials]] != 405} {error "accepted password $intent"}
+                }
+            }
+            ::authtest::call GET /user/menu
+            if {([string first {/user/register} [dict get $::authtest::last body]] >= 0) != ($primary eq "password-login")} {error "duplicate menu entry"}
+            set fields [::ttrek::web::user::menu_fields $config {} {path /work headers {}} {}]
+            set buttons [::ttrek::web::user::render_template $config auth-buttons.html.jinja [::tjson::typed_to_json [list M $fields]]]
+            if {([string first {/user/register} $buttons] >= 0) != ($primary eq "password-login")} {error "duplicate signup button"}
+            set ::authtest::delivered
+        } -cleanup ::authtest::cleanup -result {}
+    }
+}
+
+test flows-email-registration {both guest URLs enforce registration protections before sending mail} -setup {
+    ::authtest::captcha_setup {registration_honeypot true} {enabled_flows email-login default_flow email-login}
+} -body {
+    set result {}
+    foreach entry {register login} {
+        ::authtest::call GET /user/$entry?return_to=%2Fwork
+        set html [dict get $::authtest::last body]
+        lappend result [expr {[string first {name="page_note"} $html] >= 0}] [::authtest::has_captcha]
+        set fields [dict merge {email new@example.test page_note {} page_layout standard} [::authtest::captcha_fields]]
+        lappend result [::authtest::call POST /user/email-login [dict replace $fields page_note filled]] \
+            [::authtest::call POST /user/email-login [dict replace $fields captcha_answer invalid]] $::authtest::delivered
+    }
+    set fields [dict merge $fields [::authtest::captcha_fields]]
+    lappend result [::authtest::call POST /user/email-login?return_to=%2Fwork $fields]
+    set code [lindex $::authtest::delivered 2]
+    lappend result [::authtest::call POST /user/email-login/verify?return_to=%2Fwork [dict create code $code]] \
+        [dict get $::authtest::last headers Location] [dict get [::authtest::me] email]
+    set result
+} -cleanup ::authtest::captcha_cleanup -result {1 1 400 400 {} 1 1 400 400 {} 200 302 /work new@example.test}
+
+test flows-google-disconnected {only configured and connected methods can be presented} -setup {
+    ::authtest::setup LOCAL {} {enabled_flows google default_flow google}
+} -body {
+    set result [list [::authtest::call GET /user/login]]
+    set html [dict get $::authtest::last body]
+    lappend result [string match {*awaiting setup*} $html] [string match {*name="password"*} $html] \
+        [::authtest::call POST /user/google/start] [::authtest::call POST /user/login]
+} -cleanup ::authtest::cleanup -result {503 1 0 404 405}
+
+test flows-retired-proof {password registration, reset and pending MFA cannot finish on an email-only mount} -setup {
+    ::authtest::setup LOCAL {bcrypt_cost 4} {enabled_flows password-login default_flow password-login}
+} -body {
+    ::authtest::call GET /user/register
+    ::authtest::call POST /user/register [::authtest::credentials]
+    set code [lindex $::authtest::delivered 2]
+    set config $::authtest::config
+    dict set config -flows {email-login}
+    dict set config -default-flow email-login
+    $::authtest::router destroy
+    set ::authtest::router [::tpathexp::router]
+    ::ttrek::web::user::mount_configured $::authtest::router $config
+    set result [list [::authtest::call POST /user/resend-verification] \
+        [::authtest::call POST /user/verify [dict create code $code]] [::authtest::call POST /user/reset]]
+    set token [::ttrek::web::user::new_session $::authtest::store two-factor pending {} 0 password-login]
+    set ::authtest::cookie [lindex [split [dict get [::ttrek::web::user::set_cookie $config {} $token] headers Set-Cookie] {;}] 0]
+    set ::authtest::csrf [::ttrek::web::user::csrf_token $config $token]
+    lappend result [::authtest::call GET /user/two-factor] [::authtest::call POST /user/two-factor {code 000000}] \
+        [llength [::ttrek::web::user::rows $::authtest::store web_user_users]]
+} -cleanup ::authtest::cleanup -result {403 403 404 302 401 0}
+
+test flows-existing-password {email-only members confirm sensitive actions with a fresh email code} -setup {
+    ::authtest::setup LOCAL {bcrypt_cost 4} {enabled_flows password-login default_flow password-login}
+    ::authtest::legacy_unverified_user
+    ::authtest::login
+    $::authtest::router destroy
+    set ::authtest::router [::tpathexp::router]
+    set ::authtest::config [dict get [::ttrek::web::user::mount $::authtest::router [dict create options [dict create -store $::authtest::store \
+        -config {origin https://community.test enabled_flows email-login default_flow email-login account_home /work
+                 email_enabled true email_from accounts@example.test email_region us-east-1}]]] service]
+} -body {
+    set result [list [::authtest::call GET /user/close-account]]
+    lappend result [string match {*name="current_password"*} [dict get $::authtest::last body]]
+    lappend result [::authtest::call POST /user/close-account [dict create current_password $::authtest::password]] \
+        [::authtest::call POST /user/close-account] [::authtest::call GET /user/email-login?return_to=%2Fuser%2Fclose-account]
+    ::authtest::call POST /user/email-login {email person@example.com}
+    lappend result [::authtest::call POST /user/email-login/verify?return_to=%2Fuser%2Fclose-account [dict create code [lindex $::authtest::delivered 2]]] \
+        [dict get $::authtest::last headers Location] [::authtest::call GET /user/close-account] \
+        [::authtest::call POST /user/close-account] \
+        [string match {*data-account-view="email-login"*} [dict get $::authtest::last body]]
+} -cleanup ::authtest::cleanup -result {200 0 400 401 200 302 /user/close-account 200 200 1}
+
+::tcltest::cleanupTests

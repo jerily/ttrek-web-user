@@ -1,0 +1,274 @@
+{
+  "format": "ttrek-web-app/1",
+  "package": "ttrek-web-user",
+  "assetBundles": ["lucide-icons"],
+  "summary": "Mount account registration, sign-in, profiles, and user administration on a Tcl web router.",
+  "safeInterp": {
+    "command": "accounts",
+    "target": "::ttrek::web::user::safe_interp_accounts"
+  },
+  "mount": {
+    "native": true,
+    "secretInputs": {
+      "aead_keyset": {"required": false},
+      "mac_keyset": {"required": false},
+      "email_hash_salt": {"required": false},
+      "google_client_secret": {"required": false}
+    },
+    "requires": [],
+    "hooks": {
+      "init": "::ttrek::web::user::initialize",
+      "launch": "::ttrek::web::user::launch"
+    },
+    "bindings": {
+      "init": ["accountPolicy"],
+      "launch": ["accountLaunch"]
+    },
+    "command": "::ttrek::web::user::mount",
+    "prefix": {"option": "-config", "key": "prefix", "default": "/user", "allowRoot": false},
+    "docs": "MOUNTING.md"
+  },
+  "widgets": {
+    "namespace": "user",
+    "elements": {
+      "manage_accounts": {
+        "template": "manage-accounts.html.jinja", "access": {"permission": "users.manage"},
+        "prepare": ["::ttrek::web::user::manage_accounts", {"bind": "config"}]
+      },
+      "manage_groups": {
+        "template": "manage-groups.html.jinja", "access": {"permission": "groups.permissions.manage"},
+        "prepare": ["::ttrek::web::user::manage_groups", {"bind": "config"}]
+      },
+      "auth_buttons": {
+        "template": "auth-buttons.html.jinja",
+        "prepare": ["::ttrek::web::user::menu_fields", {"bind": "config"}]
+      },
+      "menu": {
+        "template": "menu.html.jinja",
+        "properties": {"identity": {"type": "string", "default": "auto"}},
+        "prepare": ["::ttrek::web::user::menu_fields", {"bind": "config"}]
+      },
+      "account_actions": {
+        "template": "account-actions.html.jinja",
+        "access": {"signedIn": true},
+        "prepare": ["::ttrek::web::user::account_actions", {"bind": "config"}]
+      },
+      "profile_card": {
+        "template": "profile-card.html.jinja",
+        "properties": {"user_id": {"type": "string"}},
+        "prepare": ["::ttrek::web::user::profile_card", {"bind": "config"}]
+      }
+    }
+  },
+  "extensionPoints": {"user/menu.links": "links", "user/account_actions.links": "links"},
+  "placements": [
+    {"widget":"user/manage_accounts","into":["console/admin"],"display":"detail","labelKey":"user_account:manage_users","order":10},
+    {"widget":"user/manage_groups","into":["console/admin"],"display":"detail","labelKey":"user_account:manage_groups","order":20}
+  ],
+  "callbacks": {
+    "settings.template_renderer": {
+      "arguments": ["name", "json"], "returns": "Rendered HTML",
+      "summary": "Render a named template with its JSON context."
+    },
+    "settings.verified_identity_callback": {
+      "arguments": ["request", "userId"], "returns": "Ignored",
+      "summary": "Notify the host when the request establishes a verified account identity."
+    },
+    "settings.email_queue_callback": {
+      "arguments": ["queueUrl"], "returns": "Ignored",
+      "summary": "Notify the host after an account email message is queued."
+    }
+  },
+  "inputs": {
+    "settings.master_template": {"type": "string", "default": "", "summary": "Project master under templates/. Omit to inherit the site layout or clear to use the package layout."},
+    "settings.enabled_flows": {"type": "string", "default": "password-login", "summary": "Comma-separated sign-in methods: email-login, google, password-login."},
+    "settings.account_home": {"type": "string", "default": "", "summary": "Local account page used after sign-in and for account navigation. An explicit safe return_to takes precedence."},
+    "settings.default_flow": {"type": "string", "default": "", "summary": "Initial sign-in method. When omitted, the first enabled method is used."},
+    "settings.login_after_email_verification": {"type": "boolean", "default": false, "summary": "Sign users in after registration email verification. Enrolled users still complete MFA."},
+    "policy.collect_names": {"type": "boolean", "default": false, "summary": "Collect first and last names and enable profile editing."},
+    "policy.collect_display_name": {"type": "boolean", "default": false, "summary": "Collect an optional public display name and enable profile editing."},
+    "policy.collect_username": {"type": "boolean", "default": false, "summary": "Require a public username and enable profile editing."}
+  },
+  "router": {"engine": "tpathexp", "strict": true},
+  "routerMiddleware": [],
+  "routes": [
+    {
+      "id": "google.link", "summary": "Show the signed-in account's Google linking form.",
+      "methods": ["GET"], "path": "/google/link",
+      "access": {"signedIn": true},
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "google"}},
+      "handler": ["::ttrek::web::user::google_link", {"bind": "config"}]
+    },
+    {
+      "id": "google.start", "summary": "Start Google sign-in, linking, or reauthentication.",
+      "methods": ["POST"], "path": "/google/start",
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "google"}},
+      "handler": ["::ttrek::web::user::google_start", {"bind": "config"}]
+    },
+    {
+      "id": "google.callback", "summary": "Complete the Google flow for the initiating browser session.",
+      "methods": ["GET"], "path": "/google/callback",
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "google"}},
+      "handler": ["::ttrek::web::user::google_callback", {"bind": "config"}]
+    },
+    {
+      "id": "google.unlink", "summary": "Unlink Google after confirming another available sign-in method.",
+      "methods": ["POST"], "path": "/google/unlink",
+      "access": {"signedIn": true},
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "google"}},
+      "handler": ["::ttrek::web::user::google_unlink", {"bind": "config"}]
+    },
+    {
+      "id": "email-login", "summary": "Request an email sign-in code for this browser.",
+      "methods": ["GET", "POST"], "path": "/email-login",
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "email-login"}},
+      "handler": ["::ttrek::web::user::email_login", {"bind": "config"}],
+      "operations": {"POST": "api/operations.json#/email-login"}
+    },
+    {
+      "id": "email-login.verify", "summary": "Verify the email sign-in code for this browser.",
+      "methods": ["GET", "POST"], "path": "/email-login/verify",
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "email-login"}},
+      "handler": ["::ttrek::web::user::email_login_verify", {"bind": "config"}],
+      "operations": {"POST": "api/operations.json#/email-login~1verify"}
+    },
+    {
+      "id": "account", "summary": "Show the signed-in account overview.",
+      "methods": ["GET"], "path": "",
+      "access": {"signedIn": true},
+      "handler": ["::ttrek::web::user::account", {"bind": "config"}]
+    },
+    {
+      "id": "account.slash", "summary": "Serve the account overview at the trailing-slash URL.",
+      "methods": ["GET"], "path": "/",
+      "access": {"signedIn": true},
+      "handler": ["::ttrek::web::user::account", {"bind": "config"}]
+    },
+    {
+      "id": "groups.update", "summary": "Change a group, membership or permission grant.",
+      "methods": ["POST"], "path": "/groups/update",
+      "access": {"permission": "groups.permissions.manage"},
+      "handler": ["::ttrek::web::user::update_groups", {"bind": "config"}]
+    },
+    {
+      "id": "menu", "summary": "Render the current visitor's account menu.",
+      "methods": ["GET"], "path": "/menu",
+      "handler": ["::ttrek::web::user::menu_fragment", {"bind": "config"}]
+    },
+    {
+      "id": "account.stylesheet", "summary": "Serve account control styles.",
+      "methods": ["GET"], "path": "/_assets/account.css",
+      "handler": ["::ttrek::web::user::account_asset", "account.css", "text/css"]
+    },
+    {
+      "id": "account.script", "summary": "Enhance account controls.",
+      "methods": ["GET"], "path": "/_assets/account.js",
+      "handler": ["::ttrek::web::user::account_asset", "account.js", "text/javascript"]
+    },
+    {
+      "id": "admin.stylesheet", "summary": "Serve the user directory's stylesheet.",
+      "methods": ["GET"], "path": "/_assets/admin.css",
+      "handler": ["::ttrek::web::user::admin_stylesheet"]
+    },
+    {
+      "id": "register", "summary": "Show the configured account registration entry point.",
+      "methods": ["GET"], "path": "/register",
+      "handler": ["::ttrek::web::user::register", {"bind": "config"}]
+    },
+    {
+      "id": "register.password", "summary": "Submit the password registration form.",
+      "methods": ["POST"], "path": "/register",
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "password-login"}},
+      "handler": ["::ttrek::web::user::register", {"bind": "config"}],
+      "operations": {"POST": "api/operations.json#/register"}
+    },
+    {
+      "id": "verify", "summary": "Confirm account email ownership using a verification code.",
+      "methods": ["GET", "POST"], "path": "/verify",
+      "handler": ["::ttrek::web::user::verify", {"bind": "config"}],
+      "operations": {"POST": "api/operations.json#/verify"}
+    },
+    {
+      "id": "resend-verification", "summary": "Request a replacement email verification code.",
+      "methods": ["POST"], "path": "/resend-verification",
+      "handler": ["::ttrek::web::user::resend_verification", {"bind": "config"}],
+      "operations": {"POST": "api/operations.json#/resend-verification"}
+    },
+    {
+      "id": "login", "summary": "Show the configured sign-in entry point.",
+      "methods": ["GET"], "path": "/login",
+      "handler": ["::ttrek::web::user::login", {"bind": "config"}]
+    },
+    {
+      "id": "login.password", "summary": "Submit the password sign-in form.",
+      "methods": ["POST"], "path": "/login",
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "password-login"}},
+      "handler": ["::ttrek::web::user::login", {"bind": "config"}],
+      "operations": {"POST": "api/operations.json#/login"}
+    },
+    {
+      "id": "forgot", "summary": "Request a password recovery code.",
+      "methods": ["GET", "POST"], "path": "/forgot",
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "password-login"}},
+      "handler": ["::ttrek::web::user::forgot", {"bind": "config"}],
+      "operations": {"POST": "api/operations.json#/forgot"}
+    },
+    {
+      "id": "reset", "summary": "Reset the password with the browser's recovery code.",
+      "methods": ["GET", "POST"], "path": "/reset",
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "password-login"}},
+      "handler": ["::ttrek::web::user::reset", {"bind": "config"}],
+      "operations": {"POST": "api/operations.json#/reset"}
+    },
+    {
+      "id": "change-password", "summary": "Change or set the signed-in account's password.",
+      "methods": ["GET", "POST"], "path": "/change-password",
+      "when": {"contains": {"input": "settings.enabled_flows", "value": "password-login"}},
+      "access": {"signedIn": true},
+      "handler": ["::ttrek::web::user::change_password", {"bind": "config"}],
+      "operations": {"POST": "api/operations.json#/change-password"}
+    },
+    {
+      "id": "close-account", "summary": "Confirm and close the signed-in account.",
+      "methods": ["GET", "POST"], "path": "/close-account",
+      "access": {"signedIn": true},
+      "handler": ["::ttrek::web::user::close_account", {"bind": "config"}],
+      "operations": {"POST": "api/operations.json#/close-account"}
+    },
+    {
+      "id": "two-factor", "summary": "Complete the pending authenticator challenge.",
+      "methods": ["GET", "POST"], "path": "/two-factor",
+      "handler": ["::ttrek::web::user::two_factor", {"bind": "config"}],
+      "operations": {"POST": "api/operations.json#/two-factor"}
+    },
+    {
+      "id": "two-factor.setup", "summary": "Enroll the signed-in account's authenticator.",
+      "methods": ["GET", "POST"], "path": "/two-factor/setup",
+      "access": {"signedIn": true},
+      "handler": ["::ttrek::web::user::two_factor_setup", {"bind": "config"}],
+      "operations": {"POST": "api/operations.json#/two-factor~1setup"}
+    },
+    {
+      "id": "two-factor.disable", "summary": "Confirm and disable the signed-in account's authenticator.",
+      "methods": ["GET", "POST"], "path": "/two-factor/disable",
+      "access": {"signedIn": true},
+      "handler": ["::ttrek::web::user::two_factor_disable", {"bind": "config"}],
+      "operations": {"POST": "api/operations.json#/two-factor~1disable"}
+    },
+    {
+      "id": "profile", "summary": "View or update the profile fields collected by the tenant.",
+      "methods": ["GET", "POST"], "path": "/profile",
+      "access": {"signedIn": true},
+      "when": {"anyTrue": ["policy.collect_names", "policy.collect_display_name", "policy.collect_username"]},
+      "handler": ["::ttrek::web::user::profile", {"bind": "config"}],
+      "operations": {"POST": "api/operations.json#/profile"}
+    },
+    {
+      "id": "logout", "summary": "End the browser's account session.",
+      "methods": ["POST"], "path": "/logout",
+      "handler": ["::ttrek::web::user::logout", {"bind": "config"}],
+      "operations": {"POST": "api/operations.json#/logout"}
+    }
+  ],
+  "cdn": {"files": ["assets/account.css", "assets/account.js", "assets/admin.css"]}
+}

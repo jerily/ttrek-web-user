@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.16)
+project(ttrek-web-user VERSION 3.0.8 LANGUAGES NONE)
+set(PACKAGE_DIR "lib/ttrek-web-user${PROJECT_VERSION}")
+install(FILES pkgIndex.tcl LICENSE app.json API.md readme.md DESTINATION "${PACKAGE_DIR}")
+install(DIRECTORY templates i18n library sql assets api DESTINATION "${PACKAGE_DIR}")
+include(CTest)
+if(BUILD_TESTING)
+    find_program(TCLSH NAMES tclsh9.1 tclsh REQUIRED)
+    add_test(NAME ttrek-web-user COMMAND "${TCLSH}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/all.tcl")
+endif()
+
+install(FILES MOUNTING.md WIDGETS.md DESTINATION "${PACKAGE_DIR}")
+install(DIRECTORY docs DESTINATION "${PACKAGE_DIR}")

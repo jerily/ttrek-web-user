@@ -1,0 +1,102 @@
+#
+# Copyright Jerily LTD. All Rights Reserved.
+# SPDX-FileCopyrightText: 2026 Neofytos Dimitriou (neo@jerily.cy)
+#
+
+# The host owns and closes one connection per worker.
+proc ::ttrek::web::user::connect {config} {
+    return [::tpersist::db_connect_config $config]
+}
+# Initialize the selected session store and account schema.
+proc ::ttrek::web::user::initdb {connection config} {
+    variable root
+    set mysql [expr {[db_dialect $connection] eq "mysql"}]
+    ::tsession::initdb $connection $config
+    db_apply_schema $connection [file join $root sql schema.json] -additive true
+    if {!$mysql} {
+        package require pure-tcl-oauth2-core
+        ::oauth2::store::initdb $connection
+    }
+}
+# Validate account policy and borrow the host SQL connection.
+proc ::ttrek::web::user::create {args} {
+    set config [::ttrek::web::core::options {-connection {} -config {} -membership-providers {}} {*}$args]
+    set settings [settings [dict get $config -config]]
+    if {[dict get $settings registration_captcha] || [dict get $settings login_captcha_after] > 0} {package require tcaptcha}
+    foreach key {tenant aead mac} {
+        dict set config -$key [dict get $settings $key]
+    }
+    if {[string trim [dict get $settings email_hash_salt]] eq {}} {error "email_hash_salt is required"}
+    foreach key {-connection -tenant -aead -mac} {if {[dict get $config $key] eq {}} {error "$key is required"}}
+    # A store can be embedded in route and widget bindings. Keep the salt
+    # sealed with the tenant's existing key, outside the readable policy.
+    dict set config -email-salt [seal $config [dict get $settings email_hash_salt] email-salt]
+    dict unset settings email_hash_salt
+    dict set config -config $settings
+    dict set config -sessions [::tsession::create $settings -connection [dict get $config -connection] -tenant [dict get $config -tenant]]
+    # Validate both key handles before accepting any requests.
+    set probe [seal $config probe check]
+    if {[unseal $config $probe check] ne "probe"} {error "invalid encryption key"}
+    tag $config probe check
+    return $config
+}
+# Build a typed tenant-scoped SQL filter.
+proc ::ttrek::web::user::predicate {store where} {
+    set terms [list [db_eq [db_col tenant] [db_value [dict get $store -tenant] -type text]]]
+    dict for {key value} $where {lappend terms [db_eq [db_col $key] [db_value $value -type [column_type $key]]]}
+    db_and {*}$terms
+}
+# Read tenant-scoped rows and normalize nullable profile fields.
+proc ::ttrek::web::user::rows {store table {where {}}} {
+    set result [dict get [db_execute [dict get $store -connection] [db_where [db_select $table] [predicate $store $where]]] rows]
+    set defaults {}
+    if {$table in {web_user_users web_user_registrations}} {dict set defaults username {}}
+    if {$table in {web_user_profiles web_user_registrations}} {dict set defaults display_name {}}
+    lmap row $result {dict merge $defaults $row}
+}
+# Return the first matching tenant-scoped row.
+proc ::ttrek::web::user::one {store table where} {lindex [rows $store $table $where] 0}
+# Insert a row with explicit tenant and SQL parameter types.
+proc ::ttrek::web::user::insert {store table values} {
+    if {$table ne "web_user_limits"} {request_mutating}
+    dict set values tenant [dict get $store -tenant]
+    db_execute [dict get $store -connection] [db_values [db_insert $table] [typed_values $values] -expressions]
+}
+# Update matching tenant-scoped rows and return the affected count.
+proc ::ttrek::web::user::update {store table where values} {
+    if {$table ne "web_user_limits"} {request_mutating}
+    dict get [db_execute [dict get $store -connection] [db_where [db_values [db_update $table] [typed_values $values] -expressions] [predicate $store $where]]] rowcount
+}
+# Delete matching tenant-scoped rows and return the affected count.
+proc ::ttrek::web::user::remove {store table where} {
+    if {$table ne "web_user_limits"} {request_mutating}
+    dict get [db_execute [dict get $store -connection] [db_where [db_delete $table] [predicate $store $where]]] rowcount
+}
+# Find an account by its tenant-scoped identifier.
+proc ::ttrek::web::user::user_by_id {store id} {one $store web_user_users [dict create id $id]}
+# Find an account through the keyed normalized-email index.
+proc ::ttrek::web::user::user_by_email {store address} {
+    one $store web_user_users [dict create email_key [email_key $store $address]]
+}
+# CAS serializes changes for a user across workers without dialect-specific SQL.
+proc ::ttrek::web::user::save_user {store user changes} {
+    dict set changes revision [expr {[dict get $user revision] + 1}]
+    if {[update $store web_user_users [dict create id [dict get $user id] revision [dict get $user revision]] $changes] != 1} {
+        fail_message 409 account_changed_retry_the_request
+    }
+    dict merge $user $changes
+}
+# TDBC must not infer byte arrays (hex/MAC values) as BLOBs for text columns.
+proc ::ttrek::web::user::column_type {name} {
+    expr {$name in {active verified last_step revision created_at last_login_at last_seen_at last_email_login_at expires attempts hits} ? "bigint" : "text"}
+}
+# Bind SQL values explicitly, preserving nullable profile fields.
+proc ::ttrek::web::user::typed_values {values} {
+    set result {}
+    dict for {key value} $values {
+        if {$key in {username display_name} && $value eq {}} {dict set result $key [db_null]} else {
+            dict set result $key [db_value $value -type [column_type $key]]
+        }
+    }
+    return $result
+}

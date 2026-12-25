@@ -1,0 +1,29 @@
+{% include "widgets.jinja" %}
+{% include "icons.jinja" %}<link rel="stylesheet" href="{{ ttrek_cdn['ttrek-web-user/assets/account.css'] or assets ~ '/account.css' }}">
+<script type="module" src="{{ ttrek_cdn['ttrek-web-user/assets/account.js'] or assets ~ '/account.js' }}"></script>
+<p class="account-identity">{{ widget("user_account:signed_in_as") }} <strong>{{ email }}</strong></p>
+{% if email_verified %}
+<p class="account-verified">{{ widget("user_account:email_verified") }}</p>
+{% else %}
+{{ widget("user_account:prose:email_unverified_hint") }}
+{% if verification_emails_enabled and password_login_available %}
+<form method="post" action="{{ prefix }}/resend-verification{{ return_query }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="account-button account-button-secondary" type="submit">{{ widget("user_account:verify_email") }}</button></form>
+{% elif email_login_available %}
+<p><a href="{{ prefix }}/email-login{{ return_query }}">{{ widget("user_account:verify_email") }}</a></p>
+{% endif %}
+{% endif %}
+{% if password_login_available %}<p><a href="{{ prefix }}/change-password">{% if password_enabled %}{{ widget("user_account:change_password") }}{% else %}{{ widget("user_account:set_a_password") }}{% endif %}</a></p>{% endif %}
+{% if google_available %}
+{% if google_linked %}
+<p>{{ widget("user_account:google_account_linked") }}</p>
+<form method="post" action="{{ prefix }}/google/start"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="intent" value="reauth"><button class="account-button" type="submit">{{ widget("user_account:confirm_google_account") }}</button></form>
+{% if password_enabled or email_login_available %}<form method="post" action="{{ prefix }}/google/unlink"><input type="hidden" name="csrf" value="{{ csrf }}">{% if password_enabled %}<label>{{ widget("user_account:current_password") }} <input data-account-password data-eye-url="{{ icon_url('lucide/eye') }}" data-eye-off-url="{{ icon_url('lucide/eye-off') }}" data-show-password="{{ widget("user_account:show_password") }}" data-hide-password="{{ widget("user_account:hide_password") }}" name="password" type="password" autocomplete="current-password" required></label>{% else %}<a href="{{ prefix }}/email-login{{ return_query }}">{{ widget("user_account:request_a_new_email_sign_in_code") }}</a>{% endif %}<button class="account-button account-button-secondary" type="submit">{{ widget("user_account:unlink_google") }}</button></form>{% endif %}
+{% elif password_enabled or email_login_available %}
+<p><a href="{{ prefix }}/google/link">{{ widget("user_account:link_google_account") }}</a></p>
+{% endif %}
+{% endif %}
+{% for link in action_links %}<p><a href="{{ link.href }}">{{ link.label }}</a></p>{% endfor %}
+{% if collect_profile %}<p>{% if display_name %}{{ display_name }}{% else %}{{ widget("user_account:member") }}{% endif %}{% if username %} · @{{ username }}{% endif %} · <a href="{{ prefix }}/profile">{{ widget("user_account:edit_profile") }}</a></p>{% endif %}
+{% if mfa_enabled %}<p>{{ widget("user_account:authenticator_enabled") }}</p><a href="{{ prefix }}/two-factor/disable">{{ widget("user_account:disable_authenticator") }}</a>{% elif email_verified %}{{ widget("user_account:prose:authenticator_help") }}<a href="{{ prefix }}/two-factor/setup">{{ widget("user_account:set_up_authenticator") }}</a>{% endif %}
+<form class="account-signout" method="post" action="{{ prefix }}/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="account-button account-button-secondary" type="submit">{{ widget("user_account:sign_out") }}</button></form>
+<p><a class="account-danger" href="{{ prefix }}/close-account">{{ widget("user_account:close_account") }}</a></p>
