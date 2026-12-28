@@ -541,6 +541,12 @@ service and store as trusted server-side state.
 
 ## Build-time template validation
 
+Account layouts must use distinct names for their partials. The package reserves
+all widget template names. Direct template overrides for permission-protected
+widgets (`manage-accounts.html.jinja` and `manage-groups.html.jinja`) are rejected
+even when template validation is disabled. Rename conflicting project partials
+and update the layout references before updating.
+
 `::ttrek::web::user::prepare_templates settings` returns the same template dictionary used
 by the mount, without opening a database, creating keys, connecting middleware,
 or registering routes. Supply the mount's `master_template` and `templates`

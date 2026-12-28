@@ -23,6 +23,29 @@ test account-page-layout {an app base supplies navigation and renders the regist
     set result
 } -result {1 1 1 1}
 
+test account-widgets-native {all account widgets use the installed templates by default} -body {
+    set pages [::ttrek::web::user::prepare_templates]
+    set manifest [::ttrek::web::core::manifest ttrek-web-user]
+    dict for {element widget} [dict get $manifest widgets elements] {
+        set file [dict get $widget template]
+        set path [file join [::ttrek::web::core::directory ttrek-web-user] templates $file]
+        if {[dict get $pages $file] ne [::ttrek::web::core::read_text $path]} {error $element}
+    }
+} -result {}
+
+test account-widgets-protected {override protection is independent of Jinja validation} -body {
+    set result {}
+    foreach name {manage-accounts.html.jinja manage-groups.html.jinja} {
+        foreach validate {true false} {
+            set settings [dict create validate_templates $validate templates [dict create $name replacement]]
+            catch {::ttrek::web::user::prepare_templates $settings} msg
+            lappend result [expr {$msg eq "Cannot override reserved account widget template: $name"}]
+        }
+    }
+    set pages [::ttrek::web::user::prepare_templates {templates {menu.html.jinja custom}}]
+    lappend result [dict get $pages menu.html.jinja]
+} -result {1 1 1 1 custom}
+
 test uri-component {return URLs retain their canonical percent escapes} -body {
     ::ttrek::web::user::uri_component "a/b c%+&!()*'é\x00%00"
 } -result {a%2Fb%20c%25%2B%26%21%28%29%2A%27%C3%A9%00%2500}

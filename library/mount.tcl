@@ -134,7 +134,20 @@ proc ::ttrek::web::user::prepare_templates {{settings {}}} {
     set settings [dict merge {master_template {} templates {} template_renderer {} validate_templates true} $settings]
     if {![string is boolean -strict [dict get $settings validate_templates]]} {error "validate_templates must be a boolean"}
     set templates [::ttrek::web::core::widget_templates]
-    foreach filename {layout-base.jinja layout-page.html.jinja form.html.jinja profile.html.jinja account-actions.html.jinja profile-card.html.jinja auth-buttons.html.jinja menu.html.jinja} {dict set templates $filename [::ttrek::web::core::read_text [file join $root templates $filename]]}
+    set files {layout-base.jinja layout-page.html.jinja form.html.jinja profile.html.jinja}
+    # Layout resolution reserves every native name. Direct mount overrides
+    # may still customize ordinary widgets, including signed-in navigation.
+    set manifest [::ttrek::web::core::manifest ttrek-web-user]
+    dict for {element widget} [dict get $manifest widgets elements] {
+        set name [dict get $widget template]
+        if {[dict exists $widget access permission] && [dict exists $settings templates $name]} {
+            error "Cannot override reserved account widget template: $name"
+        }
+        lappend files $name
+    }
+    foreach filename [lsort -unique $files] {
+        dict set templates $filename [::ttrek::web::core::read_text [file join $root templates $filename]]
+    }
     if {[dict get $settings validate_templates]} {
         dict for {name text} $templates {::jinja2::validate $text -templates $templates -path $name}
     }
