@@ -123,6 +123,8 @@ value to `current_user`, `authorize`, and `csrf`. The mount validates settings,
 templates, origin and route collisions before registration. Prefixes must not
 overlap other packages or prior catch-all routes.
 
+Account templates receive `canonical_path`, the original request path including the mount prefix and excluding the query string. For example, `/accounts/register?flow=email-login` keeps `/accounts/register` even when `view` is `email-login`. A custom layout can prepend the site's public origin to generate a canonical link.
+
 Account templates receive `signed_in` and a `permissions` list for the current visitor. This list contains the configured grants, including wildcard patterns. In app handlers, use `accounts has_permission` with the link’s concrete permission and pass the boolean to the layout. Anonymous visitors receive an empty list.
 
 In `app.json`, set `master_template` to a filename under `templates/` to select a project layout. Omitting it inherits the application layout when available. Set it to `""` to use the package layout. The selected filename also determines the `layoutContexts` provider.

@@ -43,9 +43,15 @@ proc ::ttrek::web::user::admin_user_fields {store items notRecorded} {
     set connection [dict get $store -connection]
     set ids [lmap row $items {db_value [dict get $row id] -type text}]
     set keys [lmap row $items {db_value [dict get $row email_key] -type text}]
-    set profiles {}
-    set query [db_where [db_select web_user_profiles] [db_and [predicate $store {}] [db_in [db_col id] $ids]]]
-    foreach row [dict get [db_execute $connection $query] rows] {dict set profiles [dict get $row id] $row}
+    set firstNames {}
+    set query [db_where [db_select web_user_profiles -columns {id first_name}] \
+        [db_and [predicate $store {}] [db_in [db_col id] $ids]]]
+    foreach row [dict get [db_execute $connection $query] rows] {
+        set uid [dict get $row id]
+        if {[dict get $row first_name] ne {}} {
+            dict set firstNames $uid [unseal $store [dict get $row first_name] [list profile $uid first_name]]
+        }
+    }
     set memberships {}
     set query [db_where [db_select web_user_group_members -columns {email_key group_name}] \
         [db_and [predicate $store {}] [db_in [db_col email_key] $keys]]]
@@ -68,22 +74,11 @@ proc ::ttrek::web::user::admin_user_fields {store items notRecorded} {
     set result {}
     foreach row $items {
         set uid [dict get $row id]
-        set names {first_name {} last_name {} display_name {}}
-        if {[dict exists $profiles $uid]} {
-            set profile [dict merge $names [dict get $profiles $uid]]
-            foreach key {first_name last_name display_name} {
-                if {[dict get $profile $key] ne {}} {
-                    dict set names $key [unseal $store [dict get $profile $key] [list profile $uid $key]]
-                }
-            }
-        }
-        set fullName [string trim "[dict get $names first_name] [dict get $names last_name]"]
-        if {$fullName eq {}} {set fullName [dict get $names display_name]}
         set groups [lsort -unique [concat [dict getdef $memberships [dict get $row email_key] {}] [dict getdef $assigned $uid {}]]]
         set username {}
         if {[dict exists $row username]} {set username [dict get $row username]}
-        set fields [text_fields [dict create name $fullName username $username \
-            email [unseal $store [dict get $row email] [list email $uid]] \
+        set fields [text_fields [dict create name [dict getdef $firstNames $uid {}] username $username \
+            email [masked_email [unseal $store [dict get $row email] [list email $uid]]] \
             registered_datetime [clock format [dict get $row created_at] -gmt 1 -format {%Y-%m-%dT%H:%M:%SZ}] \
             registered_label [clock format [dict get $row created_at] -gmt 1 -format {%Y-%m-%d %H:%M UTC}] \
             registered_date [clock format [dict get $row created_at] -gmt 1 -format {%Y-%m-%d}] \

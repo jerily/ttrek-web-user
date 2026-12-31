@@ -7,7 +7,9 @@ accounts per page. Choose **Recently signed in** (the default), **Recently
 active**, or **Newest registrations**. Each order is descending with the user ID
 breaking ties, and pagination retains the chosen order:
 
-- Name, email and optional username, with inactive/unverified status labels.
+- First name when available, masked email (for example, `m•••@example.com`)
+  and optional username, with inactive/unverified status labels. The directory
+  omits surnames and never substitutes a display name for a missing first name.
 - Registration date, last successful sign-in, and last visit in UTC.
   A timestamp that has not been recorded displays **Not recorded**.
 - Whether authenticator MFA is enabled. An unfinished setup is still Off.

@@ -66,6 +66,10 @@ proc ::ttrek::web::user::widget_access {config rule request context} {
     authorize $config $request $context widget {}
 }
 
+proc ::ttrek::web::user::masked_email {email} {
+    return "[string index $email 0]•••@[lindex [split $email @] end]"
+}
+
 # Choose the signed-in label using the profile fields enabled on this mount.
 proc ::ttrek::web::user::menu_identity {store user identity} {
     if {$identity ni {auto first_name display_name username email}} {error "Unknown account menu identity"}
@@ -84,8 +88,7 @@ proc ::ttrek::web::user::menu_identity {store user identity} {
         return [list $label [string toupper $initials]]
     }
     set email [dict get $user email]
-    set initial [string index $email 0]
-    return [list "$initial•••@[lindex [split $email @] end]" [string toupper $initial]]
+    return [list [masked_email $email] [string toupper [string index $email 0]]]
 }
 
 proc ::ttrek::web::user::menu_fields {config properties request context} {

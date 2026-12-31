@@ -295,6 +295,7 @@ proc ::ttrek::web::user::google_callback {config request context params} {
         if {$target eq {}} {set target [dict get $config -account-home]}
         if {[dict getdef $result view {}] eq "verify"} {
             deliver_after_commit $config [dict get $result delivery]
+            dict set context canonical_path [dict get $request path]
             dict set context return_to $target
             return [form_response $config verify $token $context [dict create message [message_copy $context [dict get $result message]] debug_code [dict get $result debug_code]]]
         }

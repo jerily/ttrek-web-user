@@ -12,6 +12,29 @@ test flow-settings {CSV parsing, first-method default and explicit configuration
     set result
 } -result {{enabled_flows google,email-login default_flow google} 1 1 1 1 1 1}
 
+test flows-canonical-path {the original mounted path survives shared views and flow selection} -setup {
+    set layout {<link rel="canonical" href="https://community.test{{ canonical_path }}">{% block body %}{% endblock %}}
+    ::authtest::setup LOCAL {} [dict create prefix /accounts master_template $layout \
+        enabled_flows email-login,password-login default_flow email-login]
+} -body {
+    foreach {target view} {
+        login?return_to=%2Fwork email-login
+        register email-login
+        email-login email-login
+        login?flow=password-login login
+        register?flow=password-login&return_to=%2Fwork register
+        forgot forgot
+    } {
+        set path /accounts/[lindex [split $target ?] 0]
+        if {[::authtest::call GET /accounts/$target] != 200} {error "failed to open $target"}
+        set html [dict get $::authtest::last body]
+        if {[string first [format {href="https://community.test%s"} $path] $html] < 0 ||
+            [string first [format {data-account-view="%s"} $view] $html] < 0} {
+            error "Unexpected canonical path or form for $target"
+        }
+    }
+} -cleanup ::authtest::cleanup -result {}
+
 # Exercise the installed router and the HTML that a browser can actually submit.
 foreach flows {{email-login} {google} {password-login} {email-login google}
                {email-login password-login} {google password-login} {email-login google password-login}} {

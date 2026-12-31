@@ -1,0 +1,6 @@
+{
+  "automaticUpdate": {
+    "from": "3.0.9",
+    "description": "Show only first names and masked email addresses in Manage users. Provide the original request path to account templates."
+  }
+}

@@ -124,6 +124,22 @@ test access-initdb {schema initialization leaves account state unchanged} -setup
         [::ttrek::web::user::rows $store web_user_registrations]
 } -cleanup ::accesstest::cleanup -result {0 0 {}}
 
+test directory-identity {only first names and masked emails reach the directory template} -setup ::accesstest::setup -body {
+    set store $::accesstest::store
+    set first [::accesstest::member alice@example.org]
+    set second [::accesstest::member bob@example.org]
+    ::ttrek::web::user::save_profile $store $first {first_name Alice last_name Surname display_name Private}
+    ::ttrek::web::user::save_profile $store $second {display_name Hidden}
+    set items [dict get [::ttrek::web::user::admin_user_rows $store 1] items]
+    set fields [::ttrek::web::user::admin_user_fields $store $items unknown]
+    set labels [lmap field $fields {
+        set row [lindex $field 1]
+        list [dict get $row email] [dict get $row name]
+    }]
+    list [lsort $labels] [regexp {alice@|bob@|Surname|Private|Hidden} $fields] \
+        [dict get [::ttrek::web::user::profile_names $store $first] last_name]
+} -cleanup ::accesstest::cleanup -result {{{{S a•••@example.org} {S Alice}} {{S b•••@example.org} {S {}}}} 0 Surname}
+
 test access-provider {provider memberships are local to the store and batched for the directory} -setup {
     ::accesstest::setup
     set db $::accesstest::db

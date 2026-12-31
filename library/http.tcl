@@ -89,6 +89,7 @@ proc ::ttrek::web::user::render {config view token {extra {}} {requestContext {}
     set labels [::ttrek::web::i18n::labels ttrek-web-user user_account $requestContext]
     set title [lindex [dict get $labels title_[string map {- _ / _} $view]] 1]
     set fields [dict merge [dict create title $title \
+        canonical_path [dict getdef $requestContext canonical_path {}] \
         view $view prefix [dict get $config -prefix] brand [dict get $config -config title] \
         csrf [csrf_token $config $token] message {} debug_code {} email {} first_name {} last_name {} display_name {} username {} qr {} secret {} captcha_png {} captcha_id {} return_query {}] $extra]
     set usernameConflict 0
@@ -246,6 +247,8 @@ proc ::ttrek::web::user::notify_verified_identity {config request token {verifie
 # Shared request guard; concrete endpoints supply their own action procedure.
 proc ::ttrek::web::user::handle {config view handler challenge request context} {
     set config [::ttrek::web::core::bind_layout_context $config $request $context]
+    # Login and registration can render the same view. Keep the route before flow selection.
+    dict set context canonical_path [dict get $request path]
     set token {}
     set fields {}
     try {
