@@ -113,6 +113,8 @@ proc ::ttrek::web::user::render {config view token {extra {}} {requestContext {}
         package require tqrcodegen
         dict set fields qr [::tqrcodegen::encode_to_svg $uri]
         dict set fields secret $secret
+        dict set fields totp_algorithm [property $store totp_algorithm]
+        dict set fields totp_period [property $store totp_period]
         if {[property $store show_verification_codes]} {dict set fields debug_code [totp_code $store $secret]}
     }
     if {$view eq "two-factor" && $row ne {} && [dict get $row kind] eq "two-factor" && [challenge_allowed $config $row] && [property $store show_verification_codes]} {

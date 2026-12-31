@@ -141,7 +141,9 @@ proc ::ttrek::web::user::action_two_factor_setup {config row fields} {
     if {[dict get $fields operation] eq "begin"} {
         set proof [confirm_credentials $config $row $user [field_or_empty $fields password]]
         package require tmfa
-        set secret [string trimright [::tmfa::base32_encode [::twebserver::random_bytes 20]] =]
+        # RFC 6238 recommends a key the size of the selected HMAC output.
+        set bytes [dict get {SHA1 20 SHA256 32 SHA512 64} [property $store totp_algorithm]]
+        set secret [string trimright [::tmfa::base32_encode [::twebserver::random_bytes $bytes]] =]
         if {[::tsession::sql::update [dict get $store -sessions] [dict get $row id] \
             [dict create pending_secret_flow $proof pending_secret [seal $store $secret [list mfa $uid]] expires [expr {[clock seconds] + [property $store challenge_ttl]}]]] != 1} {
             fail_message 409 session_changed_retry_the_request

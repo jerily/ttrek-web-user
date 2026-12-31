@@ -290,12 +290,16 @@ The salt is included in the Tink MAC input along with the normalized email;
 tenant and purpose are also bound. Email and names remain AEAD-encrypted.
 Changing the salt or MAC key invalidates existing email lookups.
 
-Use the same policy for all workers serving a tenant. Changing TOTP digits,
-period or algorithm requires existing authenticators to be enrolled again;
-the app stores the provisioning parameters. Issuer is validated directly at
-mount time. Enrollment calls `tmfa::keyuri` with a generated per-user secret and
-the actual email address. Recovery tokens and authenticator secrets always use
-cryptographic randomness; there is no shared secret or development key in code.
+Use the same policy for all workers serving a tenant. Authenticator apps store
+the provisioning parameters, so changing the TOTP digit count, period or
+algorithm requires re-enrollment. Upgrading the package alone leaves existing
+authenticators unchanged.
+
+The issuer is validated at mount time. Enrollment calls `tmfa::keyuri` with
+the user's email address and a unique secret. Recovery tokens and authenticator
+secrets use cryptographic randomness. New secrets use 20 bytes for SHA1, 32 for
+SHA256 and 64 for SHA512. The manual setup instructions show the same algorithm,
+digit count and period as the QR code.
 
 ## Account endpoints (relative to prefix)
 

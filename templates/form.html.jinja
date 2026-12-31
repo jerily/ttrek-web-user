@@ -109,6 +109,7 @@
 {% if qr %}
 {{ widget("user_account:prose:scan_authenticator") | replace("%count%", totp_digits | e) }}
 <div class="qr">{{ qr | safe }}</div><p>{{ widget("user_account:manual_setup_key") }} <code class="account-setup-key">{{ secret }}</code></p>
+<p>{{ widget("user_account:authenticator_settings") | replace("%algorithm%", totp_algorithm | e) | replace("%digits%", totp_digits | e) | replace("%period%", totp_period | e) }}</p>
 <input name="operation" type="hidden" value="confirm"><label>{{ widget("user_account:authenticator_code") }} <input name="code" inputmode="numeric" pattern="[0-9]{{ '{' }}{{ totp_digits }}{{ '}' }}" autocomplete="one-time-code" autofocus required></label>
 {% else %}
 <input name="operation" type="hidden" value="begin">{% if password_enabled %}{{ widget("user_account:prose:authenticator_password_help") }}<label>{{ widget("user_account:password") }} <input name="password" type="password" autocomplete="current-password" required></label>{% endif %}

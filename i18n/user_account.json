@@ -17,6 +17,7 @@
     {"key": "administration", "translations": {"en": "Administration"}},
     {"key": "already_have_an_account", "translations": {"en": "Already have an account?"}},
     {"key": "authenticator_code", "translations": {"en": "Authenticator code"}},
+    {"key": "authenticator_settings", "translations": {"en": "%algorithm%, %digits% digits, every %period% seconds"}, "placeholders": ["%algorithm%", "%digits%", "%period%"]},
     {"key": "authenticator_enabled", "translations": {"en": "Authenticator enabled."}},
     {"key": "authenticator_help", "translations": {"en": "Add an authenticator app to protect your account."}},
     {"key": "authenticator_mfa", "translations": {"en": "Authenticator / MFA"}},

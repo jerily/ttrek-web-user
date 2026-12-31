@@ -243,7 +243,9 @@ test google-link-email-proof {a passwordless email account links Google only aft
     lappend result [::ttrek::web::user::google_linked $store [dict get $user id]] [::ttrek::web::user::has_password $user]
     set result
 } -cleanup ::googletest::cleanup -result {200 0 401 302 1 0}
-test google-mfa {Google login cannot bypass the local authenticator} -setup {::googletest::setup} -body {
+test google-mfa {Google login cannot bypass the local authenticator} -setup {
+    ::googletest::setup {} {totp_algorithm SHA256}
+} -body {
     ::authtest::call GET [::googletest::start]
     ::authtest::call GET /user/two-factor/setup
     set begin [::authtest::call POST /user/two-factor/setup {operation begin}]

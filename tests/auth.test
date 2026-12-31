@@ -183,7 +183,8 @@ proc ::authtest::setup_mfa {} {
     call POST /user/two-factor/setup [dict create operation begin password $::authtest::password]
     set row [::ttrek::web::user::session $::authtest::store [::authtest::token]]
     set secret [::ttrek::web::user::unseal $::authtest::store [dict get $row pending_secret] [list mfa [dict get $row uid]]]
-    set status [call POST /user/two-factor/setup [dict create operation confirm code [::tmfa::get_totp $secret 6 30 SHA1]]]
+    set code [::ttrek::web::user::totp_code $::authtest::store $secret]
+    set status [call POST /user/two-factor/setup [dict create operation confirm code $code]]
     if {$status != 200} {error $::authtest::last}
     return $secret
 }
@@ -228,7 +229,9 @@ test auth-3 {reset code once only, sessions revoked, password whitespace preserv
     lappend result [::authtest::call POST /user/login [dict create email person@example.com password $new]]
     set result
 } -cleanup {::authtest::cleanup} -result {1 200 1 1 400 401 200}
-test auth-4 {2FA enrollment, pending principal, OTP replay and disable} -setup {::authtest::setup} -body {
+test auth-4 {SHA256 enrollment, pending principal, OTP replay and disable} -setup {
+    ::authtest::setup LOCAL {totp_algorithm SHA256}
+} -body {
     ::authtest::register
     ::authtest::login
     set uid [dict get [::authtest::me] id]
@@ -239,16 +242,43 @@ test auth-4 {2FA enrollment, pending principal, OTP replay and disable} -setup {
     lappend result [expr {[::authtest::me] eq {}}]
     # The enrollment code cannot be reused to authenticate.
     set used [dict get [::ttrek::web::user::user_by_id $::authtest::store $uid] last_step]
-    lappend result [::authtest::call POST /user/two-factor [dict create code [::tmfa::get_hotp $secret $used 6 SHA1]]]
+    lappend result [::authtest::call POST /user/two-factor [dict create code [::tmfa::get_hotp $secret $used 6 SHA256]]]
     # Simulate a subsequent accepted time window without sleeping.
     ::ttrek::web::user::update $::authtest::store web_user_users [dict create id $uid] {last_step -1}
-    lappend result [::authtest::call POST /user/two-factor [dict create code [::tmfa::get_totp $secret 6 30 SHA1]]]
+    lappend result [::authtest::call POST /user/two-factor [dict create code [::tmfa::get_totp $secret 6 30 SHA256]]]
     lappend result [dict get [::authtest::me] mfa_enabled]
     ::ttrek::web::user::update $::authtest::store web_user_users [dict create id $uid] {last_step -1}
-    lappend result [::authtest::call POST /user/two-factor/disable [dict create password $::authtest::password code [::tmfa::get_totp $secret 6 30 SHA1]]]
+    lappend result [::authtest::call POST /user/two-factor/disable [dict create password $::authtest::password code [::tmfa::get_totp $secret 6 30 SHA256]]]
     lappend result [dict get [::authtest::me] mfa_enabled]
     set result
 } -cleanup {::authtest::cleanup} -result {1 1 401 200 1 200 0}
+
+foreach {mode constraint algorithm bytes} {
+    LOCAL {} SHA1 20
+    LOCAL {} SHA256 32
+    LOCAL {} SHA512 64
+    PROD postgres SHA256 32
+} {
+    test auth-mfa-key-$mode-$algorithm {QR, manual settings and verification agree on the hash} -constraints $constraint -setup {
+        ::authtest::setup $mode [dict create bcrypt_cost 4 totp_algorithm $algorithm]
+        ::authtest::register
+        ::authtest::login
+    } -body {
+        ::authtest::call POST /user/two-factor/setup [dict create operation begin password $::authtest::password]
+        set body [dict get $::authtest::last body]
+        set store $::authtest::store
+        set row [::ttrek::web::user::session $store [::authtest::token]]
+        set secret [::ttrek::web::user::unseal $store [dict get $row pending_secret] [list mfa [dict get $row uid]]]
+        set uri [::tmfa::keyuri $secret totp person@example.com -issuer [dict get $::authtest::config -config issuer] \
+            -algorithm $algorithm -digits 6 -step 30]
+        set code [::tmfa::get_totp $secret 6 30 $algorithm]
+        list [string length [::tmfa::base32_decode $secret]] \
+            [expr {[string first [::tqrcodegen::encode_to_svg $uri] $body] >= 0}] \
+            [expr {[string first "$algorithm, 6 digits, every 30 seconds" $body] >= 0}] \
+            [::authtest::call POST /user/two-factor/setup [dict create operation confirm code $code]] \
+            [dict get [::authtest::me] mfa_enabled]
+    } -cleanup {::authtest::cleanup} -result [list $bytes 1 1 200 1]
+}
 
 test auth-mfa-retry {reusing the enrollment code redisplays the pending login form and the next code completes it} -setup {
     ::authtest::setup LOCAL {bcrypt_cost 4 totp_window 0}
@@ -449,12 +479,13 @@ test auth-13 {configured policy drives password, session, QR provisioning, LOCAL
     set body [dict get $::authtest::last body]
     set code [::ttrek::web::user::totp_code $store $secret]
     lappend result [expr {[string first [::tqrcodegen::encode_to_svg $uri] $body] >= 0}] \
+        [expr {[string first {SHA256, 8 digits, every 60 seconds} $body] >= 0}] \
         [expr {[string first $code $body] >= 0}] [expr {[string first {pattern="[0-9]{8}"} $body] >= 0}]
     lappend result [::authtest::call POST /user/two-factor/setup [dict create operation confirm code $code]]
     lappend result [dict get [::authtest::me] mfa_enabled]
     lappend result [catch {::ttrek::web::user::password_hash {only fifteen xx} [dict get $store -config]}]
     set result
-} -cleanup {::authtest::cleanup} -result {1 1 200 1 1 1 200 1 1}
+} -cleanup {::authtest::cleanup} -result {1 1 200 1 1 1 1 200 1 1}
 
 test auth-14 {invalid policy/issuer fail before mounting; route methods remain restricted} -setup {::authtest::setup} -body {
     set router [::tpathexp::router]

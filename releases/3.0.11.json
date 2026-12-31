@@ -1,0 +1,6 @@
+{
+  "automaticUpdate": {
+    "from": "3.0.10",
+    "description": "Size new authenticator secrets for the configured algorithm and show the algorithm, digits and period during manual setup."
+  }
+}

@@ -127,7 +127,9 @@ test email-login-4 {codes cannot cross browsers or purposes, expire, and require
     set result
 } -cleanup ::authtest::cleanup -result {400 403 400 403 1 0}
 
-test email-login-5 {MFA must finish before email-login activity is recorded} -setup ::emaillogintest::setup -body {
+test email-login-5 {MFA must finish before email-login activity is recorded} -setup {
+    ::emaillogintest::setup {totp_algorithm SHA256}
+} -body {
     ::authtest::login
     set secret [::authtest::setup_mfa]
     ::authtest::call POST /user/logout
@@ -138,7 +140,7 @@ test email-login-5 {MFA must finish before email-login activity is recorded} -se
     set code [lindex $::authtest::delivered 2]
     set result [list [::authtest::call POST /user/email-login/verify [dict create code $code]] [expr {[::authtest::me] eq {}}] \
         [dict get [::ttrek::web::user::user_by_email $::authtest::store person@example.com] last_email_login_at]]
-    lappend result [::authtest::call POST /user/two-factor [dict create code [::tmfa::get_totp $secret 6 30 SHA1]]] \
+    lappend result [::authtest::call POST /user/two-factor [dict create code [::tmfa::get_totp $secret 6 30 SHA256]]] \
         [expr {[::authtest::me] ne {}}] \
         [expr {[dict get [::ttrek::web::user::user_by_email $::authtest::store person@example.com] last_email_login_at] > 0}] \
         [string match {*Max-Age=*} [dict get $::authtest::last headers Set-Cookie]]
